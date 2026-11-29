@@ -1027,14 +1027,23 @@ const LOGIC = (() => {
     m('s10', 'Muzlu yulaflı süt', 's', [['sut', 250], ['muz', 100], ['yulaf', 15]])
   ];
   const EXCL = { kirmizi: 'Kırmızı et', tavuk: 'Tavuk', balik: 'Balık', sut: 'Süt ürünleri', yumurta: 'Yumurta', kuruyemis: 'Kuruyemiş', gluten: 'Gluten' };
-  const SLOTS = [['k', 'Kahvaltı', 0.25], ['o', 'Öğle', 0.30], ['a', 'Akşam', 0.30], ['s1', 'Ara öğün', 0.15]];
-  function slotsFor(p) { return p.snacks === 2 ? [['k', 'Kahvaltı', 0.25], ['s1', 'Ara öğün', 0.08], ['o', 'Öğle', 0.29], ['s2', 'Ara öğün 2', 0.09], ['a', 'Akşam', 0.29]] : [SLOTS[0], SLOTS[1], SLOTS[3], SLOTS[2]]; }
+  /* Öğün düzeni: p.mains = 'koa' (3 ana öğün) | 'ka' (kahvaltı + akşam) | 'oa' (öğle + akşam); p.snacks = 0 | 1 | 2 */
+  function slotsFor(p) {
+    const mains = p.mains === 'ka' || p.mains === 'oa' ? p.mains : 'koa', sn = p.snacks === 0 ? 0 : p.snacks === 2 ? 2 : 1;
+    const snShare = [0, 0.14, 0.18][sn], M = 1 - snShare;
+    const NAME = { k: mains === 'ka' ? 'İlk öğün' : 'Kahvaltı', o: mains === 'oa' ? 'İlk öğün' : 'Öğle', a: 'Akşam' };
+    const SH = { koa: { k: 0.28, o: 0.36, a: 0.36 }, ka: { k: 0.45, a: 0.55 }, oa: { o: 0.48, a: 0.52 } }[mains];
+    const main = k => [k, NAME[k], SH[k] * M], snack = i => ['s' + i, sn === 2 ? 'Ara öğün ' + i : 'Ara öğün', snShare / sn];
+    if (mains === 'koa') return sn === 0 ? [main('k'), main('o'), main('a')] : sn === 1 ? [main('k'), main('o'), snack(1), main('a')] : [main('k'), snack(1), main('o'), snack(2), main('a')];
+    const first = main(mains[0]);
+    return sn === 0 ? [first, main('a')] : sn === 1 ? [first, snack(1), main('a')] : [first, snack(1), snack(2), main('a')];
+  }
   const allowed = (meal, excl) => !meal.ing.some(i => excl.indexOf(FOOD[i[0]][6]) >= 0);
   function pool(kind, excl) { const all = MEALS.filter(x => x.slot === kind), ok = all.filter(x => allowed(x, excl)); return ok.length >= 5 ? ok : ok.concat(all.filter(x => !allowed(x, excl)).map(x => adapt(x, excl))); }
   function nut(ing) { let k = 0, p = 0, c = 0, f = 0; ing.forEach(([id, g]) => { const F = FOOD[id]; k += F[1] * g / 100; p += F[2] * g / 100; c += F[3] * g / 100; f += F[4] * g / 100; }); return { k, p, c, f }; }
   function roundG(id, g) {
     const u = FOOD[id][5];
-    if (id === 'yumurta') return Math.max(50, Math.round(g / 50) * 50);
+    if (id === 'yumurta') return Math.max(50, Math.min(200, Math.round(g / 50) * 50));
     if (id === 'ekmek' || id === 'gekmek') return Math.max(30, Math.round(g / 15) * 15);
     if (id === 'lavas') return Math.max(35, Math.round(g / 35) * 35);
     if (u && u[1] <= 10) return Math.max(u[1], Math.round(g / u[1]) * u[1]);
@@ -1049,8 +1058,8 @@ const LOGIC = (() => {
     const fixed = nut(meal.ing.filter(i => VEG[i[0]]));
     let f = (kcal - fixed.k) / (base.k - fixed.k), ing, got;
     // yuvarlama (yumurta adedi, ekmek dilimi vb.) hedefi kaydırabildiği için birkaç kez düzelt
-    for (let k = 0; k < 4; k++) {
-      f = Math.max(0.28, Math.min(2.2, f));
+    for (let k = 0; k < 6; k++) {
+      f = Math.max(0.28, Math.min(4.5, f));
       ing = meal.ing.map(([id, g]) => [id, VEG[id] ? g : roundG(id, g * f)]);
       got = nut(ing).k;
       if (Math.abs(got - kcal) < 18) break;
@@ -1113,11 +1122,17 @@ const LOGIC = (() => {
 
   /* Öğün saatleri: uyanma ve yatma saatine göre */
   function mealTimes(p) {
-    const toMin = s => { const a = (s || '07:00').split(':'); return +a[0] * 60 + +a[1]; };
+    const toMin = x => { const a = (x || '07:00').split(':'); return +a[0] * 60 + +a[1]; };
     const fm = x => pad(Math.floor(x / 60) % 24) + ':' + pad(Math.round(x % 60 / 5) * 5 % 60);
-    const w = toMin(p.wake), sl = toMin(p.sleep) < w ? toMin(p.sleep) + 1440 : toMin(p.sleep);
-    const k = w + 45, a = Math.min(sl - 180, k + 12 * 60), o = k + (a - k) * 0.45;
-    return { k: fm(k), o: fm(o), a: fm(a), s1: p.snacks === 2 ? fm(k + (o - k) / 2) : fm(o + (a - o) / 2), s2: fm(o + (a - o) / 2) };
+    const w = toMin(p.wake), sl = toMin(p.sleep) <= w ? toMin(p.sleep) + 1440 : toMin(p.sleep);
+    const a = Math.max(w + 6 * 60, Math.min(sl - 180, w + 45 + 12 * 60));
+    const T = { a };
+    if (p.mains === 'oa') T.o = Math.min(a - 5 * 60, w + 5 * 60);
+    else { T.k = w + 45; if (p.mains !== 'ka') T.o = T.k + (a - T.k) * 0.45; }
+    const sn = p.snacks === 0 ? 0 : p.snacks === 2 ? 2 : 1;
+    if (p.mains !== 'ka' && p.mains !== 'oa') { if (sn === 1) T.s1 = (T.o + a) / 2; if (sn === 2) { T.s1 = (T.k + T.o) / 2; T.s2 = (T.o + a) / 2; } }
+    else { const f = T.k != null ? T.k : T.o; for (let i = 1; i <= sn; i++) T['s' + i] = f + (a - f) * i / (sn + 1); }
+    const out = {}; Object.keys(T).forEach(k => out[k] = fm(T[k])); return out;
   }
 
   return { iso, today, parse, addDays, dow, monday, daysBetween, DAYS, DAYS_S, fmtDate, targets, bmi, bmiLabel, bodyFat, trend, advice, lastWeight, age,
@@ -1141,7 +1156,7 @@ if (typeof module !== 'undefined') module.exports = LOGIC;
     const ps = Array.isArray(o.profiles) ? o.profiles : [];
     const out = { v: 1, active: o.active === 1 ? 1 : 0, house: Object.assign({ excl: [], swaps: {}, shop: {} }, o.house || {}), profiles: [0, 1].map(i => {
       const p = ps[i]; if (!p || typeof p !== 'object' || !p.name || !(p.height > 0)) return null;
-      const q = Object.assign({ sex: 'm', birth: 1990, job: 'masa', level: 'baslangic', pace: 'dengeli', wake: '07:00', sleep: '23:30', snacks: 1, calAdj: 0, diff: 0, startDate: L.today() }, p);
+      const q = Object.assign({ sex: 'm', birth: 1990, job: 'masa', level: 'baslangic', pace: 'dengeli', wake: '07:00', sleep: '23:30', snacks: 1, mains: 'koa', calAdj: 0, diff: 0, startDate: L.today() }, p);
       ['weights', 'meas', 'workouts'].forEach(k => { if (!Array.isArray(q[k])) q[k] = []; });
       ['water', 'eaten'].forEach(k => { if (!q[k] || typeof q[k] !== 'object') q[k] = {}; });
       if (!Array.isArray(q.week) || q.week.length !== 7) q.week = [1, 0, 1, 0, 1, 0, 0].map(on => ({ on: !!on, min: 30 }));
@@ -1336,9 +1351,9 @@ if (typeof module !== 'undefined') module.exports = LOGIC;
 
   /* ---------- kurulum / düzenleme formu ---------- */
   function blankForm(p) {
-    return p ? JSON.parse(JSON.stringify({ name: p.name, sex: p.sex, birth: p.birth, height: p.height, weight: L.lastWeight(p), target: p.target, job: p.job, level: p.level, pace: p.pace, week: p.week, wake: p.wake, sleep: p.sleep, snacks: p.snacks, excl: S.house.excl, edit: 1 })) :
+    return p ? JSON.parse(JSON.stringify({ name: p.name, sex: p.sex, birth: p.birth, height: p.height, weight: L.lastWeight(p), target: p.target, job: p.job, level: p.level, pace: p.pace, week: p.week, wake: p.wake, sleep: p.sleep, snacks: p.snacks, mains: p.mains || 'koa', excl: S.house.excl, edit: 1 })) :
       { name: '', sex: S.profiles[1 - S.active] ? (S.profiles[1 - S.active].sex === 'm' ? 'f' : 'm') : 'm', birth: '', height: '', weight: '', target: '', job: 'masa', level: 'baslangic', pace: 'dengeli',
-        week: [1, 0, 1, 0, 1, 0, 0].map(on => ({ on: !!on, min: 30 })), wake: '07:00', sleep: '23:30', snacks: 1, excl: (S.house.excl || []).slice() };
+        week: [1, 0, 1, 0, 1, 0, 0].map(on => ({ on: !!on, min: 30 })), wake: '07:00', sleep: '23:30', snacks: 1, mains: 'koa', excl: (S.house.excl || []).slice() };
   }
   function vForm() {
     const f = ui.form, first = !S.profiles[0] && !S.profiles[1];
@@ -1355,7 +1370,8 @@ if (typeof module !== 'undefined') module.exports = LOGIC;
     h += '<div class="f"><label>Kilo verme hızı</label>' + seg('pace', [['yavas', 'Sakin', '0,25 kg/hafta'], ['dengeli', 'Dengeli', '0,5 kg/hafta'], ['hizli', 'Hızlı', '0,75 kg/hafta']]) + '<div class="hint">Dengeli tempo çoğu kişi için en sürdürülebilir olanıdır.</div></div>';
     h += '<div class="f"><label>Haftalık rutin: hangi gün kaç dakika ayırabilirsin?</label>' + f.week.map((d, i) => '<div class="dayrow"><span class="dn">' + L.DAYS[i] + '</span><div class="seg">' + [[0, 'Yok'], [20, '20'], [30, '30'], [45, '45'], [60, '60']].map(o => '<button type="button" class="' + ((d.on ? d.min : 0) === o[0] ? 'on' : '') + '" data-a="fw" data-k="' + i + '" data-v="' + o[0] + '">' + o[1] + '</button>').join('') + '</div></div>').join('') + '<div class="hint">Haftada 3-4 gün ideal bir başlangıçtır. Program seçtiğin günlere göre bölünür.</div></div>';
     h += '<div class="g2"><div class="f"><label>Uyanma saati</label><input class="inp" type="time" data-f="wake" value="' + esc(f.wake) + '"></div><div class="f"><label>Yatma saati</label><input class="inp" type="time" data-f="sleep" value="' + esc(f.sleep) + '"></div></div>';
-    h += '<div class="f"><label>Ara öğün sayısı</label>' + seg('snacks', [[1, '1 ara öğün'], [2, '2 ara öğün']]) + '</div>';
+    h += '<div class="f"><label>Günde kaç ana öğün yiyorsun?</label>' + seg('mains', [['koa', '3 öğün', 'kahvaltı, öğle, akşam'], ['ka', '2 öğün', 'kahvaltı + akşam'], ['oa', '2 öğün', 'öğle + akşam']]) + '<div class="hint">Günlük kalori ve protein aynı kalır; seçtiğin öğünlere bölünür.</div></div>';
+    h += '<div class="f"><label>Ara öğün</label>' + seg('snacks', [[0, 'Yok'], [1, '1 ara öğün'], [2, '2 ara öğün']]) + '</div>';
     h += '<div class="f"><label>Evde yenmeyenler (ikiniz için ortak)</label><div class="seg wrap">' + Object.keys(L.EXCL).map(k => '<button type="button" class="' + (f.excl.indexOf(k) >= 0 ? 'on' : '') + '" data-a="fx" data-v="' + k + '">' + L.EXCL[k] + '</button>').join('') + '</div><div class="hint">Seçtiklerini içeren yemekler plana girmez.</div></div>';
     h += '<div id="ferr" class="note" style="display:none"></div><button class="btn wide" data-a="fsave">' + (f.edit ? 'Kaydet' : 'Programımı oluştur') + '</button><div style="height:30px"></div></div>';
     return h;
@@ -1369,7 +1385,7 @@ if (typeof module !== 'undefined') module.exports = LOGIC;
     const lowBmi = L.bmi(target, height) < 18.5;
     const cur = f.edit ? P() : null, td = L.today();
     const p = cur || { weights: [], meas: [], workouts: [], water: {}, eaten: {}, calAdj: 0, diff: 0, startDate: td, startWeight: weight };
-    Object.assign(p, { name: String(f.name).trim().slice(0, 20), sex: f.sex, birth, height, target, job: f.job, level: f.level, pace: f.pace, week: f.week, wake: f.wake || '07:00', sleep: f.sleep || '23:30', snacks: +f.snacks });
+    Object.assign(p, { name: String(f.name).trim().slice(0, 20), sex: f.sex, birth, height, target, job: f.job, level: f.level, pace: f.pace, week: f.week, wake: f.wake || '07:00', sleep: f.sleep || '23:30', snacks: +f.snacks, mains: f.mains || 'koa' });
     if (!cur) p.weights.push({ d: td, kg: weight });
     else if (Math.abs(weight - L.lastWeight(p)) > 0.04) setWeight(p, td, weight);
     S.house.excl = f.excl; S.profiles[S.active] = p; ui.form = null; ui.tab = 'bugun'; save(); render(); window.scrollTo(0, 0);

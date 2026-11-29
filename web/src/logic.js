@@ -276,14 +276,23 @@ const LOGIC = (() => {
     m('s10', 'Muzlu yulaflı süt', 's', [['sut', 250], ['muz', 100], ['yulaf', 15]])
   ];
   const EXCL = { kirmizi: 'Kırmızı et', tavuk: 'Tavuk', balik: 'Balık', sut: 'Süt ürünleri', yumurta: 'Yumurta', kuruyemis: 'Kuruyemiş', gluten: 'Gluten' };
-  const SLOTS = [['k', 'Kahvaltı', 0.25], ['o', 'Öğle', 0.30], ['a', 'Akşam', 0.30], ['s1', 'Ara öğün', 0.15]];
-  function slotsFor(p) { return p.snacks === 2 ? [['k', 'Kahvaltı', 0.25], ['s1', 'Ara öğün', 0.08], ['o', 'Öğle', 0.29], ['s2', 'Ara öğün 2', 0.09], ['a', 'Akşam', 0.29]] : [SLOTS[0], SLOTS[1], SLOTS[3], SLOTS[2]]; }
+  /* Öğün düzeni: p.mains = 'koa' (3 ana öğün) | 'ka' (kahvaltı + akşam) | 'oa' (öğle + akşam); p.snacks = 0 | 1 | 2 */
+  function slotsFor(p) {
+    const mains = p.mains === 'ka' || p.mains === 'oa' ? p.mains : 'koa', sn = p.snacks === 0 ? 0 : p.snacks === 2 ? 2 : 1;
+    const snShare = [0, 0.14, 0.18][sn], M = 1 - snShare;
+    const NAME = { k: mains === 'ka' ? 'İlk öğün' : 'Kahvaltı', o: mains === 'oa' ? 'İlk öğün' : 'Öğle', a: 'Akşam' };
+    const SH = { koa: { k: 0.28, o: 0.36, a: 0.36 }, ka: { k: 0.45, a: 0.55 }, oa: { o: 0.48, a: 0.52 } }[mains];
+    const main = k => [k, NAME[k], SH[k] * M], snack = i => ['s' + i, sn === 2 ? 'Ara öğün ' + i : 'Ara öğün', snShare / sn];
+    if (mains === 'koa') return sn === 0 ? [main('k'), main('o'), main('a')] : sn === 1 ? [main('k'), main('o'), snack(1), main('a')] : [main('k'), snack(1), main('o'), snack(2), main('a')];
+    const first = main(mains[0]);
+    return sn === 0 ? [first, main('a')] : sn === 1 ? [first, snack(1), main('a')] : [first, snack(1), snack(2), main('a')];
+  }
   const allowed = (meal, excl) => !meal.ing.some(i => excl.indexOf(FOOD[i[0]][6]) >= 0);
   function pool(kind, excl) { const all = MEALS.filter(x => x.slot === kind), ok = all.filter(x => allowed(x, excl)); return ok.length >= 5 ? ok : ok.concat(all.filter(x => !allowed(x, excl)).map(x => adapt(x, excl))); }
   function nut(ing) { let k = 0, p = 0, c = 0, f = 0; ing.forEach(([id, g]) => { const F = FOOD[id]; k += F[1] * g / 100; p += F[2] * g / 100; c += F[3] * g / 100; f += F[4] * g / 100; }); return { k, p, c, f }; }
   function roundG(id, g) {
     const u = FOOD[id][5];
-    if (id === 'yumurta') return Math.max(50, Math.round(g / 50) * 50);
+    if (id === 'yumurta') return Math.max(50, Math.min(200, Math.round(g / 50) * 50));
     if (id === 'ekmek' || id === 'gekmek') return Math.max(30, Math.round(g / 15) * 15);
     if (id === 'lavas') return Math.max(35, Math.round(g / 35) * 35);
     if (u && u[1] <= 10) return Math.max(u[1], Math.round(g / u[1]) * u[1]);
@@ -298,8 +307,8 @@ const LOGIC = (() => {
     const fixed = nut(meal.ing.filter(i => VEG[i[0]]));
     let f = (kcal - fixed.k) / (base.k - fixed.k), ing, got;
     // yuvarlama (yumurta adedi, ekmek dilimi vb.) hedefi kaydırabildiği için birkaç kez düzelt
-    for (let k = 0; k < 4; k++) {
-      f = Math.max(0.28, Math.min(2.2, f));
+    for (let k = 0; k < 6; k++) {
+      f = Math.max(0.28, Math.min(4.5, f));
       ing = meal.ing.map(([id, g]) => [id, VEG[id] ? g : roundG(id, g * f)]);
       got = nut(ing).k;
       if (Math.abs(got - kcal) < 18) break;
@@ -362,11 +371,17 @@ const LOGIC = (() => {
 
   /* Öğün saatleri: uyanma ve yatma saatine göre */
   function mealTimes(p) {
-    const toMin = s => { const a = (s || '07:00').split(':'); return +a[0] * 60 + +a[1]; };
+    const toMin = x => { const a = (x || '07:00').split(':'); return +a[0] * 60 + +a[1]; };
     const fm = x => pad(Math.floor(x / 60) % 24) + ':' + pad(Math.round(x % 60 / 5) * 5 % 60);
-    const w = toMin(p.wake), sl = toMin(p.sleep) < w ? toMin(p.sleep) + 1440 : toMin(p.sleep);
-    const k = w + 45, a = Math.min(sl - 180, k + 12 * 60), o = k + (a - k) * 0.45;
-    return { k: fm(k), o: fm(o), a: fm(a), s1: p.snacks === 2 ? fm(k + (o - k) / 2) : fm(o + (a - o) / 2), s2: fm(o + (a - o) / 2) };
+    const w = toMin(p.wake), sl = toMin(p.sleep) <= w ? toMin(p.sleep) + 1440 : toMin(p.sleep);
+    const a = Math.max(w + 6 * 60, Math.min(sl - 180, w + 45 + 12 * 60));
+    const T = { a };
+    if (p.mains === 'oa') T.o = Math.min(a - 5 * 60, w + 5 * 60);
+    else { T.k = w + 45; if (p.mains !== 'ka') T.o = T.k + (a - T.k) * 0.45; }
+    const sn = p.snacks === 0 ? 0 : p.snacks === 2 ? 2 : 1;
+    if (p.mains !== 'ka' && p.mains !== 'oa') { if (sn === 1) T.s1 = (T.o + a) / 2; if (sn === 2) { T.s1 = (T.k + T.o) / 2; T.s2 = (T.o + a) / 2; } }
+    else { const f = T.k != null ? T.k : T.o; for (let i = 1; i <= sn; i++) T['s' + i] = f + (a - f) * i / (sn + 1); }
+    const out = {}; Object.keys(T).forEach(k => out[k] = fm(T[k])); return out;
   }
 
   return { iso, today, parse, addDays, dow, monday, daysBetween, DAYS, DAYS_S, fmtDate, targets, bmi, bmiLabel, bodyFat, trend, advice, lastWeight, age,

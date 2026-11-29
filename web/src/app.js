@@ -14,7 +14,7 @@
     const ps = Array.isArray(o.profiles) ? o.profiles : [];
     const out = { v: 1, active: o.active === 1 ? 1 : 0, house: Object.assign({ excl: [], swaps: {}, shop: {} }, o.house || {}), profiles: [0, 1].map(i => {
       const p = ps[i]; if (!p || typeof p !== 'object' || !p.name || !(p.height > 0)) return null;
-      const q = Object.assign({ sex: 'm', birth: 1990, job: 'masa', level: 'baslangic', pace: 'dengeli', wake: '07:00', sleep: '23:30', snacks: 1, calAdj: 0, diff: 0, startDate: L.today() }, p);
+      const q = Object.assign({ sex: 'm', birth: 1990, job: 'masa', level: 'baslangic', pace: 'dengeli', wake: '07:00', sleep: '23:30', snacks: 1, mains: 'koa', calAdj: 0, diff: 0, startDate: L.today() }, p);
       ['weights', 'meas', 'workouts'].forEach(k => { if (!Array.isArray(q[k])) q[k] = []; });
       ['water', 'eaten'].forEach(k => { if (!q[k] || typeof q[k] !== 'object') q[k] = {}; });
       if (!Array.isArray(q.week) || q.week.length !== 7) q.week = [1, 0, 1, 0, 1, 0, 0].map(on => ({ on: !!on, min: 30 }));
@@ -209,9 +209,9 @@
 
   /* ---------- kurulum / düzenleme formu ---------- */
   function blankForm(p) {
-    return p ? JSON.parse(JSON.stringify({ name: p.name, sex: p.sex, birth: p.birth, height: p.height, weight: L.lastWeight(p), target: p.target, job: p.job, level: p.level, pace: p.pace, week: p.week, wake: p.wake, sleep: p.sleep, snacks: p.snacks, excl: S.house.excl, edit: 1 })) :
+    return p ? JSON.parse(JSON.stringify({ name: p.name, sex: p.sex, birth: p.birth, height: p.height, weight: L.lastWeight(p), target: p.target, job: p.job, level: p.level, pace: p.pace, week: p.week, wake: p.wake, sleep: p.sleep, snacks: p.snacks, mains: p.mains || 'koa', excl: S.house.excl, edit: 1 })) :
       { name: '', sex: S.profiles[1 - S.active] ? (S.profiles[1 - S.active].sex === 'm' ? 'f' : 'm') : 'm', birth: '', height: '', weight: '', target: '', job: 'masa', level: 'baslangic', pace: 'dengeli',
-        week: [1, 0, 1, 0, 1, 0, 0].map(on => ({ on: !!on, min: 30 })), wake: '07:00', sleep: '23:30', snacks: 1, excl: (S.house.excl || []).slice() };
+        week: [1, 0, 1, 0, 1, 0, 0].map(on => ({ on: !!on, min: 30 })), wake: '07:00', sleep: '23:30', snacks: 1, mains: 'koa', excl: (S.house.excl || []).slice() };
   }
   function vForm() {
     const f = ui.form, first = !S.profiles[0] && !S.profiles[1];
@@ -228,7 +228,8 @@
     h += '<div class="f"><label>Kilo verme hızı</label>' + seg('pace', [['yavas', 'Sakin', '0,25 kg/hafta'], ['dengeli', 'Dengeli', '0,5 kg/hafta'], ['hizli', 'Hızlı', '0,75 kg/hafta']]) + '<div class="hint">Dengeli tempo çoğu kişi için en sürdürülebilir olanıdır.</div></div>';
     h += '<div class="f"><label>Haftalık rutin: hangi gün kaç dakika ayırabilirsin?</label>' + f.week.map((d, i) => '<div class="dayrow"><span class="dn">' + L.DAYS[i] + '</span><div class="seg">' + [[0, 'Yok'], [20, '20'], [30, '30'], [45, '45'], [60, '60']].map(o => '<button type="button" class="' + ((d.on ? d.min : 0) === o[0] ? 'on' : '') + '" data-a="fw" data-k="' + i + '" data-v="' + o[0] + '">' + o[1] + '</button>').join('') + '</div></div>').join('') + '<div class="hint">Haftada 3-4 gün ideal bir başlangıçtır. Program seçtiğin günlere göre bölünür.</div></div>';
     h += '<div class="g2"><div class="f"><label>Uyanma saati</label><input class="inp" type="time" data-f="wake" value="' + esc(f.wake) + '"></div><div class="f"><label>Yatma saati</label><input class="inp" type="time" data-f="sleep" value="' + esc(f.sleep) + '"></div></div>';
-    h += '<div class="f"><label>Ara öğün sayısı</label>' + seg('snacks', [[1, '1 ara öğün'], [2, '2 ara öğün']]) + '</div>';
+    h += '<div class="f"><label>Günde kaç ana öğün yiyorsun?</label>' + seg('mains', [['koa', '3 öğün', 'kahvaltı, öğle, akşam'], ['ka', '2 öğün', 'kahvaltı + akşam'], ['oa', '2 öğün', 'öğle + akşam']]) + '<div class="hint">Günlük kalori ve protein aynı kalır; seçtiğin öğünlere bölünür.</div></div>';
+    h += '<div class="f"><label>Ara öğün</label>' + seg('snacks', [[0, 'Yok'], [1, '1 ara öğün'], [2, '2 ara öğün']]) + '</div>';
     h += '<div class="f"><label>Evde yenmeyenler (ikiniz için ortak)</label><div class="seg wrap">' + Object.keys(L.EXCL).map(k => '<button type="button" class="' + (f.excl.indexOf(k) >= 0 ? 'on' : '') + '" data-a="fx" data-v="' + k + '">' + L.EXCL[k] + '</button>').join('') + '</div><div class="hint">Seçtiklerini içeren yemekler plana girmez.</div></div>';
     h += '<div id="ferr" class="note" style="display:none"></div><button class="btn wide" data-a="fsave">' + (f.edit ? 'Kaydet' : 'Programımı oluştur') + '</button><div style="height:30px"></div></div>';
     return h;
@@ -242,7 +243,7 @@
     const lowBmi = L.bmi(target, height) < 18.5;
     const cur = f.edit ? P() : null, td = L.today();
     const p = cur || { weights: [], meas: [], workouts: [], water: {}, eaten: {}, calAdj: 0, diff: 0, startDate: td, startWeight: weight };
-    Object.assign(p, { name: String(f.name).trim().slice(0, 20), sex: f.sex, birth, height, target, job: f.job, level: f.level, pace: f.pace, week: f.week, wake: f.wake || '07:00', sleep: f.sleep || '23:30', snacks: +f.snacks });
+    Object.assign(p, { name: String(f.name).trim().slice(0, 20), sex: f.sex, birth, height, target, job: f.job, level: f.level, pace: f.pace, week: f.week, wake: f.wake || '07:00', sleep: f.sleep || '23:30', snacks: +f.snacks, mains: f.mains || 'koa' });
     if (!cur) p.weights.push({ d: td, kg: weight });
     else if (Math.abs(weight - L.lastWeight(p)) > 0.04) setWeight(p, td, weight);
     S.house.excl = f.excl; S.profiles[S.active] = p; ui.form = null; ui.tab = 'bugun'; save(); render(); window.scrollTo(0, 0);
