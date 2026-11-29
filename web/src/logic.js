@@ -20,7 +20,8 @@ const LOGIC = (() => {
 
   /* ---------- vücut hesapları ---------- */
   const JOB = { masa: 1.2, ayakta: 1.35, fiziksel: 1.5 };
-  const PACE = { yavas: 0.25, dengeli: 0.5, hizli: 0.75 };
+  const PACE = { yavas: 0.25, dengeli: 0.5, hizli: 0.75, cokhizli: 1.0, azami: 3 };   // azami: güvenli alt sınırın izin verdiği kadar
+  const WALK_K = 0.05;   // tempolu yürüyüşün net harcaması, kcal / kg / dk
   const lastWeight = p => p.weights.length ? p.weights[p.weights.length - 1].kg : p.startWeight;
   const age = p => new Date().getFullYear() - p.birth;
   const bmi = (kg, cm) => kg / Math.pow(cm / 100, 2);
@@ -30,22 +31,25 @@ const LOGIC = (() => {
     const bmr = 10 * w + 6.25 * p.height - 5 * a + (p.sex === 'm' ? 5 : -161);
     const mins = p.week.reduce((s, d) => s + (d.on ? d.min : 0), 0);
     const exDay = mins * 0.075 * w / 7;                       // karma antrenman ≈ 4.5 MET net
-    const tdee = bmr * (JOB[p.job] || 1.2) + exDay;
+    const walkDay = (p.walk || 0) * WALK_K * w;
+    const tdee = bmr * (JOB[p.job] || 1.2) + exDay + walkDay;
     const losing = p.target < w - 0.3;
-    const want = losing ? PACE[p.pace] * 7700 / 7 : 0;
+    const fast = p.pace === 'cokhizli' || p.pace === 'azami';
+    const want = losing ? (PACE[p.pace] || 0.5) * 7700 / 7 : 0;
     const floor = p.sex === 'm' ? 1500 : 1200;
-    let deficit = Math.min(want, tdee * 0.25);
+    let deficit = Math.min(want, tdee * (fast ? 0.4 : p.pace === 'hizli' ? 0.32 : 0.25));
     let kcal = Math.round((tdee - deficit + (p.calAdj || 0)) / 10) * 10;
     let floored = false;
     if (kcal < floor) { kcal = floor; floored = true; }
     const realDef = Math.max(0, tdee - kcal);
     const rate = realDef * 7 / 7700;                           // kg/hafta
     const ref = Math.min(w, 27 * Math.pow(p.height / 100, 2));
-    const protein = Math.round(1.6 * ref);
+    const protein = Math.round((fast ? 2.0 : 1.6) * ref);
     const fat = Math.round(Math.max(0.8 * ref, kcal * 0.25 / 9));
     const carb = Math.max(50, Math.round((kcal - protein * 4 - fat * 9) / 4));
     const weeks = losing && rate > 0.05 ? (w - p.target) / rate : 0;
-    return { w, bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, protein, fat, carb, rate, weeks, floored, losing,
+    const wantRate = losing ? (p.pace === 'azami' ? null : PACE[p.pace] || 0.5) : 0;
+    return { w, bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, protein, fat, carb, rate, weeks, floored, losing, fast, wantRate, walkKcal: Math.round(walkDay), short: losing && (p.pace === 'azami' || rate < wantRate - 0.07),
       water: Math.round(w * 33 / 250), bmi: bmi(w, p.height), eta: weeks ? addDays(today(), Math.round(weeks * 7)) : null };
   }
   /* ABD Donanması formülü ile yağ oranı tahmini (cm) */
@@ -74,7 +78,7 @@ const LOGIC = (() => {
     if (p.adjDate && daysBetween(p.adjDate, today()) < 14) return null;
     const loss = -tr, floor = p.sex === 'm' ? 1500 : 1200;
     if (loss < t.rate * 0.4 && t.kcal - 100 >= floor) return { delta: -100, loss, msg: 'Son 3 haftada haftalık ' + loss.toFixed(2).replace('.', ',') + ' kg verdin; hedef ' + t.rate.toFixed(2).replace('.', ',') + ' kg. Günlük kaloriyi 100 kcal azaltmayı öneririm.' };
-    if (loss > Math.max(1.0, t.w * 0.011)) return { delta: 100, loss, msg: 'Haftada ' + loss.toFixed(2).replace('.', ',') + ' kg ile hızlı gidiyorsun. Kas kaybını önlemek için günlük kaloriyi 100 kcal artırmayı öneririm.' };
+    if (loss > (t.fast ? Math.max(1.3, t.w * 0.014) : Math.max(1.0, t.w * 0.011))) return { delta: 100, loss, msg: 'Haftada ' + loss.toFixed(2).replace('.', ',') + ' kg ile hızlı gidiyorsun. Kas kaybını önlemek için günlük kaloriyi 100 kcal artırmayı öneririm.' };
     return null;
   }
 
@@ -302,7 +306,7 @@ const LOGIC = (() => {
   const CARB = { bulgur: 1, pirinc: 1, makarna: 1, ekmek: 1, patates: 1, bal: 1, pekmez: 1, kayisi: 1, lavas: 1, gekmek: 1, gmakarna: 1, muz: 1, elma: 1 };
   function scaleMeal(meal0, kcal, pf) {
     pf = pf || 1;
-    const meal = pf === 1 ? meal0 : Object.assign({}, meal0, { ing: meal0.ing.map(([id, g]) => [id, PROT[id] ? g * pf : CARB[id] ? g * Math.max(0.55, 2 - pf) : g]) });
+    const meal = pf === 1 ? meal0 : Object.assign({}, meal0, { ing: meal0.ing.map(([id, g]) => [id, PROT[id] ? g * pf : CARB[id] ? g * Math.max(0.4, 2 - pf) : g]) });
     const base = nut(meal.ing);
     const fixed = nut(meal.ing.filter(i => VEG[i[0]]));
     let f = (kcal - fixed.k) / (base.k - fixed.k), ing, got;
@@ -343,7 +347,7 @@ const LOGIC = (() => {
     const total = rs => rs.reduce((s, r) => ({ k: s.k + r.n.k, p: s.p + r.n.p, c: s.c + r.n.c, f: s.f + r.n.f }), { k: 0, p: 0, c: 0, f: 0 });
     let rows, sum;
     // protein hedefine yaklaşana kadar protein kaynaklarını artır, tahılı azalt
-    for (let pf = 1; pf <= 1.91; pf += 0.15) {
+    for (let pf = 1; pf <= (t.fast ? 2.56 : 1.91); pf += 0.15) {
       rows = picks.map(x => Object.assign({ slot: x.slot, label: x.label }, scaleMeal(x.meal, t.kcal * x.share, pf)));
       const miss = t.kcal - total(rows).k;
       if (Math.abs(miss) > 60) rows = rows.map(r => r.slot === 'o' || r.slot === 'a' ? Object.assign({ slot: r.slot, label: r.label }, scaleMeal(r.meal, r.n.k + miss / 2, pf)) : r);

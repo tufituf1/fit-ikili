@@ -14,9 +14,9 @@
     const ps = Array.isArray(o.profiles) ? o.profiles : [];
     const out = { v: 1, active: o.active === 1 ? 1 : 0, house: Object.assign({ excl: [], swaps: {}, shop: {} }, o.house || {}), profiles: [0, 1].map(i => {
       const p = ps[i]; if (!p || typeof p !== 'object' || !p.name || !(p.height > 0)) return null;
-      const q = Object.assign({ sex: 'm', birth: 1990, job: 'masa', level: 'baslangic', pace: 'dengeli', wake: '07:00', sleep: '23:30', snacks: 1, mains: 'koa', calAdj: 0, diff: 0, startDate: L.today() }, p);
+      const q = Object.assign({ sex: 'm', birth: 1990, job: 'masa', level: 'baslangic', pace: 'dengeli', wake: '07:00', sleep: '23:30', snacks: 1, walk: 0, mains: 'koa', calAdj: 0, diff: 0, startDate: L.today() }, p);
       ['weights', 'meas', 'workouts'].forEach(k => { if (!Array.isArray(q[k])) q[k] = []; });
-      ['water', 'eaten'].forEach(k => { if (!q[k] || typeof q[k] !== 'object') q[k] = {}; });
+      ['water', 'eaten', 'walked'].forEach(k => { if (!q[k] || typeof q[k] !== 'object') q[k] = {}; });
       if (!Array.isArray(q.week) || q.week.length !== 7) q.week = [1, 0, 1, 0, 1, 0, 0].map(on => ({ on: !!on, min: 30 }));
       if (!(q.startWeight > 0)) q.startWeight = q.weights.length ? q.weights[0].kg : 80;
       if (!(q.target > 0)) q.target = q.startWeight;
@@ -127,7 +127,7 @@
       h += '<div class="card hero t-' + type + '"><div class="in"><div class="eyebrow">Bugünkü antrenman' + (w.week ? ' · ' + w.week + '. hafta' : '') + '</div><div class="h2">' + w.title + '</div><div class="meta">' + w.min + ' dk · ~' + w.kcal + ' kcal · ' + w.focus + '</div>' +
         (dn ? '<span class="pill grn">✓ Tamamlandı</span> <button class="btn sm" style="margin-left:6px" data-a="wk" data-v="' + td + '">Tekrar</button>' : '<button class="btn" data-a="wk" data-v="' + td + '">Antrenmanı aç</button>') + '</div><canvas data-ex="' + w.blocks[0].id + '"></canvas></div>';
     } else {
-      h += '<div class="card hero rest"><div class="in"><div class="eyebrow">Bugün dinlenme günü</div><div class="h2">Kaslar dinlenirken büyür</div><div class="meta">30 dk tempolu yürüyüş ya da ' + (p.sex === 'm' ? '8.000' : '8.000') + ' adım hedefle. İstersen serbest antrenman da açabilirsin.</div><button class="btn" data-a="free">Serbest antrenman</button></div></div>';
+      h += '<div class="card hero rest"><div class="in"><div class="eyebrow">Bugün dinlenme günü</div><div class="h2">Kaslar dinlenirken büyür</div><div class="meta">' + (p.walk ? 'Bugün yalnızca ' + p.walk + ' dakikalık günlük yürüyüşün var.' : '30 dk tempolu yürüyüş ya da 8.000 adım hedefle.') + ' İstersen serbest antrenman da açabilirsin.</div><button class="btn" data-a="free">Serbest antrenman</button></div></div>';
     }
     h += weekStrip(p, td, 'wk');
     h += kcalCard(p, td);
@@ -136,6 +136,7 @@
     const wt = p.water[td] || 0;
     h += '<div class="card"><div class="row between"><div><div class="eyebrow">Su</div><div class="h2 num">' + String(Math.round(wt * 25) / 100).replace('.', ',') + ' / ' + tr(t.water * 0.25, 1) + ' L</div></div><span class="pill">' + wt + ' / ' + t.water + ' bardak</span></div><div class="water">' +
       Array.from({ length: Math.max(t.water, wt) }, (_, i) => '<button class="' + (i < wt ? 'on' : '') + '" data-a="water" data-v="' + (i + 1) + '" aria-label="' + (i + 1) + '. bardak"></button>').join('') + '</div></div>';
+    if (p.walk) { const wd = (p.walked || {})[td]; h += '<div class="card"><div class="row between"><div class="row"><div class="emo e-o">🚶</div><div><div class="eyebrow" style="margin:0">Günlük yürüyüş</div><div class="h2">' + p.walk + ' dk tempolu</div><div class="small mute">~' + t.walkKcal + ' kcal · konuşabildiğin ama şarkı söyleyemediğin tempo</div></div></div><button class="chk ' + (wd ? 'on' : '') + '" data-a="walk" aria-label="Yürüdüm"></button></div></div>'; }
     const lw = p.weights[p.weights.length - 1];
     h += '<div class="card"><div class="row between"><div><div class="eyebrow">Kilo</div><div class="h2 num">' + tr(t.w) + ' kg</div><div class="small mute">' + (lw ? 'Son tartı ' + L.fmtDate(lw.d) : 'Başlangıç') + ' · hedef ' + tr(p.target) + ' kg</div></div><button class="btn sec2" data-a="addw">Tartı gir</button></div></div>';
     return h;
@@ -198,7 +199,8 @@
     const p = P(), t = L.targets(p);
     let h = top('Profil', p.name);
     h += '<div class="card"><div class="eyebrow">Hesaplanan plan</div><table class="tbl"><tr><td>Bazal metabolizma</td><td class="num">' + t.bmr + ' kcal</td></tr><tr><td>Günlük harcama (iş + antrenman)</td><td class="num">' + t.tdee + ' kcal</td></tr><tr><td>Günlük hedef</td><td class="num">' + t.kcal + ' kcal</td></tr><tr><td>Beklenen tempo</td><td class="num">' + tr(t.rate, 2) + ' kg/hafta</td></tr><tr><td>Protein / Karb. / Yağ</td><td class="num">' + t.protein + ' / ' + t.carb + ' / ' + t.fat + ' g</td></tr></table>' +
-      (t.floored ? '<p class="small mute" style="margin-top:8px">Güvenli alt sınır (' + (p.sex === 'm' ? 1500 : 1200) + ' kcal) uygulandı; seçtiğin hız bu sınırın altını gerektiriyordu.</p>' : '') +
+      (t.walkKcal ? '<p class="small mute" style="margin-top:8px">Günlük ' + p.walk + ' dk yürüyüş harcamaya ~' + t.walkKcal + ' kcal ekliyor.</p>' : '') +
+      (t.short ? '<div class="note" style="margin:10px 0 0">' + (p.pace === 'azami' ? 'Azami hız: güvenli sınırlar içinde ulaşılabilen en yüksek tempo <b>haftada ~' + tr(t.rate, 2) + ' kg</b>.' : 'Seçtiğin hız haftada ' + tr(t.wantRate, 2) + ' kg; güvenli sınırlar içinde ulaşılabilen <b>~' + tr(t.rate, 2) + ' kg</b>.') + ' Kalori ' + (t.floored ? 'alt sınırda (' + t.kcal + ' kcal)' : 'açığı günlük harcamanın belli bir oranıyla sınırlı') + '. Daha hızlısı için daha az yemek yerine günlük yürüyüşü ya da antrenman süresini artır.' + (t.rate >= 0.7 ? ' İlk 1-2 haftada su kaybı nedeniyle tartıda bundan fazlasını görmen olağandır.' : '') + '</div>' : '') +
       (p.calAdj ? '<p class="small mute" style="margin-top:8px">Gidişata göre ' + (p.calAdj > 0 ? '+' : '') + p.calAdj + ' kcal ayar uygulanıyor. <button data-a="adjreset" style="text-decoration:underline">Sıfırla</button></p>' : '') + '</div>';
     h += '<button class="btn wide sec2" data-a="edit" style="margin-bottom:10px">Bilgilerimi ve haftalık rutini düzenle</button>';
     h += '<div class="sec">Yedekleme</div><div class="card"><p class="small mute" style="margin-bottom:10px">Tüm veriler yalnızca bu telefonda durur. Telefon değiştirmeden ya da uygulamayı silmeden önce yedek al.</p><div class="row"><button class="btn sm sec2 grow" data-a="export">Yedek al</button><button class="btn sm sec2 grow" data-a="import">Yedekten yükle</button></div></div>';
@@ -209,9 +211,9 @@
 
   /* ---------- kurulum / düzenleme formu ---------- */
   function blankForm(p) {
-    return p ? JSON.parse(JSON.stringify({ name: p.name, sex: p.sex, birth: p.birth, height: p.height, weight: L.lastWeight(p), target: p.target, job: p.job, level: p.level, pace: p.pace, week: p.week, wake: p.wake, sleep: p.sleep, snacks: p.snacks, mains: p.mains || 'koa', excl: S.house.excl, edit: 1 })) :
+    return p ? JSON.parse(JSON.stringify({ name: p.name, sex: p.sex, birth: p.birth, height: p.height, weight: L.lastWeight(p), target: p.target, job: p.job, level: p.level, pace: p.pace, week: p.week, wake: p.wake, sleep: p.sleep, snacks: p.snacks, walk: p.walk || 0, mains: p.mains || 'koa', excl: S.house.excl, edit: 1 })) :
       { name: '', sex: S.profiles[1 - S.active] ? (S.profiles[1 - S.active].sex === 'm' ? 'f' : 'm') : 'm', birth: '', height: '', weight: '', target: '', job: 'masa', level: 'baslangic', pace: 'dengeli',
-        week: [1, 0, 1, 0, 1, 0, 0].map(on => ({ on: !!on, min: 30 })), wake: '07:00', sleep: '23:30', snacks: 1, mains: 'koa', excl: (S.house.excl || []).slice() };
+        week: [1, 0, 1, 0, 1, 0, 0].map(on => ({ on: !!on, min: 30 })), wake: '07:00', sleep: '23:30', snacks: 1, walk: 0, mains: 'koa', excl: (S.house.excl || []).slice() };
   }
   function vForm() {
     const f = ui.form, first = !S.profiles[0] && !S.profiles[1];
@@ -225,7 +227,8 @@
     h += '<div class="g2"><div class="f"><label>' + (f.edit ? 'Güncel kilo (kg)' : 'Kilo (kg)') + '</label>' + inp('weight', '85', 'decimal') + '</div><div class="f"><label>Hedef kilo (kg)</label>' + inp('target', '75', 'decimal') + '</div></div>';
     h += '<div class="f"><label>Gün içindeki tempon</label>' + seg('job', [['masa', 'Masa başı', 'çoğunlukla oturarak'], ['ayakta', 'Ayakta', 'gün boyu hareketli'], ['fiziksel', 'Fiziksel', 'bedenen ağır iş']]) + '</div>';
     h += '<div class="f"><label>Spor geçmişin</label>' + seg('level', [['baslangic', 'Yeni', 'başlıyorum'], ['orta', 'Orta', 'ara ara yapıyorum'], ['ileri', 'İleri', 'düzenli yapıyorum']]) + '</div>';
-    h += '<div class="f"><label>Kilo verme hızı</label>' + seg('pace', [['yavas', 'Sakin', '0,25 kg/hafta'], ['dengeli', 'Dengeli', '0,5 kg/hafta'], ['hizli', 'Hızlı', '0,75 kg/hafta']]) + '<div class="hint">Dengeli tempo çoğu kişi için en sürdürülebilir olanıdır.</div></div>';
+    h += '<div class="f"><label>Kilo verme hızı</label>' + seg('pace', [['yavas', 'Sakin', '0,25 kg/hafta'], ['dengeli', 'Dengeli', '0,5 kg/hafta'], ['hizli', 'Hızlı', '0,75 kg/hafta']]) + '<div style="height:6px"></div>' + seg('pace', [['cokhizli', 'Çok hızlı', '1 kg/hafta'], ['azami', 'Azami', 'güvenli sınırın izin verdiği kadar']]) + '<div class="hint">Dengeli tempo çoğu kişi için en sürdürülebilir olanıdır. Çok hızlı ve Azami seçeneklerinde protein artırılır; kalori yine de güvenli alt sınırın (erkek 1500, kadın 1200 kcal) altına inmez. Gerçekleşecek hızı Profil ekranında görürsün.</div></div>';
+    h += '<div class="f"><label>Ek hızlandırıcı: günlük tempolu yürüyüş</label>' + seg('walk', [[0, 'Yok'], [30, '30 dk'], [45, '45 dk'], [60, '60 dk'], [90, '90 dk']]) + '<div class="hint">Antrenmanlara ek olarak her gün yapılır. Daha az yemek yerine daha çok yakarak hızı artırmanın en güvenli yolu.</div></div>';
     h += '<div class="f"><label>Haftalık rutin: hangi gün kaç dakika ayırabilirsin?</label>' + f.week.map((d, i) => '<div class="dayrow"><span class="dn">' + L.DAYS[i] + '</span><div class="seg">' + [[0, 'Yok'], [20, '20'], [30, '30'], [45, '45'], [60, '60']].map(o => '<button type="button" class="' + ((d.on ? d.min : 0) === o[0] ? 'on' : '') + '" data-a="fw" data-k="' + i + '" data-v="' + o[0] + '">' + o[1] + '</button>').join('') + '</div></div>').join('') + '<div class="hint">Haftada 3-4 gün ideal bir başlangıçtır. Program seçtiğin günlere göre bölünür.</div></div>';
     h += '<div class="g2"><div class="f"><label>Uyanma saati</label><input class="inp" type="time" data-f="wake" value="' + esc(f.wake) + '"></div><div class="f"><label>Yatma saati</label><input class="inp" type="time" data-f="sleep" value="' + esc(f.sleep) + '"></div></div>';
     h += '<div class="f"><label>Günde kaç ana öğün yiyorsun?</label>' + seg('mains', [['koa', '3 öğün', 'kahvaltı, öğle, akşam'], ['ka', '2 öğün', 'kahvaltı + akşam'], ['oa', '2 öğün', 'öğle + akşam']]) + '<div class="hint">Günlük kalori ve protein aynı kalır; seçtiğin öğünlere bölünür.</div></div>';
@@ -242,8 +245,8 @@
     if (err) { const e = $('#ferr'); e.textContent = err; e.style.display = 'block'; e.scrollIntoView({ block: 'center' }); return; }
     const lowBmi = L.bmi(target, height) < 18.5;
     const cur = f.edit ? P() : null, td = L.today();
-    const p = cur || { weights: [], meas: [], workouts: [], water: {}, eaten: {}, calAdj: 0, diff: 0, startDate: td, startWeight: weight };
-    Object.assign(p, { name: String(f.name).trim().slice(0, 20), sex: f.sex, birth, height, target, job: f.job, level: f.level, pace: f.pace, week: f.week, wake: f.wake || '07:00', sleep: f.sleep || '23:30', snacks: +f.snacks, mains: f.mains || 'koa' });
+    const p = cur || { weights: [], meas: [], workouts: [], water: {}, eaten: {}, walked: {}, calAdj: 0, diff: 0, startDate: td, startWeight: weight };
+    Object.assign(p, { name: String(f.name).trim().slice(0, 20), sex: f.sex, birth, height, target, job: f.job, level: f.level, pace: f.pace, week: f.week, wake: f.wake || '07:00', sleep: f.sleep || '23:30', snacks: +f.snacks, walk: +f.walk || 0, mains: f.mains || 'koa' });
     if (!cur) p.weights.push({ d: td, kg: weight });
     else if (Math.abs(weight - L.lastWeight(p)) > 0.04) setWeight(p, td, weight);
     S.house.excl = f.excl; S.profiles[S.active] = p; ui.form = null; ui.tab = 'bugun'; save(); render(); window.scrollTo(0, 0);
@@ -409,6 +412,7 @@
     eat: v => { const [d, s] = v.split('|'), p = P(); p.eaten[d] = p.eaten[d] || {}; p.eaten[d][s] = !p.eaten[d][s]; save(); keepScroll(render); },
     swap: v => { const [d, s] = v.split('|'), k = L.monday(d) + '|' + L.dow(d) + '|' + s; S.house.swaps[k] = (S.house.swaps[k] || 0) + 1; save(); keepScroll(render); },
     water: v => { const p = P(), td = L.today(); p.water[td] = (p.water[td] || 0) === +v ? +v - 1 : +v; save(); keepScroll(render); },
+    walk: () => { const p = P(), td = L.today(); p.walked = p.walked || {}; p.walked[td] = !p.walked[td]; save(); keepScroll(render); },
     shop: () => openSheet({ type: 'shop' }),
     shopck: v => { const k = L.monday(ui.day); S.house.shop[k] = S.house.shop[k] || {}; S.house.shop[k][v] = !S.house.shop[k][v]; save(); const bd = document.querySelector('.sheet .bd'), y = bd.scrollTop; renderSheet(); document.querySelector('.sheet .bd').scrollTop = y; },
     addw: () => { openSheet({ type: 'addw' }); setTimeout(() => { const i = $('#iw'); i && i.focus(); }, 250); },
@@ -421,7 +425,7 @@
     adj: v => { const p = P(); p.calAdj = (p.calAdj || 0) + (+v); p.adjDate = L.today(); save(); render(); },
     adjreset: () => { const p = P(); p.calAdj = 0; p.adjDate = null; save(); render(); },
     edit: () => { ui.form = blankForm(P()); render(); window.scrollTo(0, 0); },
-    fs: (v, e, el) => { readForm(); ui.form[el.dataset.k] = el.dataset.k === 'snacks' ? +v : v; keepScroll(render); },
+    fs: (v, e, el) => { readForm(); ui.form[el.dataset.k] = el.dataset.k === 'snacks' || el.dataset.k === 'walk' ? +v : v; keepScroll(render); },
     fw: (v, e, el) => { readForm(); const d = ui.form.week[+el.dataset.k]; d.on = +v > 0; if (+v) d.min = +v; keepScroll(render); },
     fx: v => { readForm(); const a = ui.form.excl, i = a.indexOf(v); i >= 0 ? a.splice(i, 1) : a.push(v); keepScroll(render); },
     fsave: saveForm,
