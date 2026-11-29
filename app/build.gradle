@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.fitikili.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.fitikili.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    // Sabit imza: güncellemeleri verileri silmeden üstüne kurabilmek için hep aynı anahtar kullanılır.
+    signingConfigs {
+        fit {
+            storeFile file('fitikili.keystore')
+            storePassword 'fitikili'
+            keyAlias 'fitikili'
+            keyPassword 'fitikili'
+        }
+    }
+    buildTypes {
+        release { signingConfig signingConfigs.fit; minifyEnabled false }
+        debug { signingConfig signingConfigs.fit }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
