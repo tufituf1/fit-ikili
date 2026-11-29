@@ -373,6 +373,17 @@ const LOGIC = (() => {
   }
   const fmtG = g => g >= 1000 ? (Math.round(g / 50) / 20).toString().replace('.', ',') + ' kg' : Math.ceil(g / 10) * 10 + ' g';
 
+  /* Program dışı aktiviteler: [ad, MET]. Tahmini yakım = (MET - 1) × kg × saat (dinlenme harcaması hariç) */
+  const ACTS = [['Koşu (hafif tempo)', 8.3], ['Koşu (hızlı)', 11], ['Yürüyüş', 3.5], ['Tempolu yürüyüş', 4.5], ['Doğa yürüyüşü', 6], ['Halı saha', 8], ['Basketbol', 6.5], ['Voleybol', 4], ['Masa tenisi', 4], ['Tenis', 7], ['Padel', 6],
+    ['Bisiklet', 7], ['Yüzme', 6], ['İp atlama', 11], ['Fitness / ağırlık', 5], ['Kick boks / dövüş sporu', 9], ['Pilates', 3], ['Yoga', 2.5], ['Dans', 5], ['Eliptik / koşu bandı', 6], ['Kürek', 7], ['Merdiven çıkma', 8], ['Kayak', 7], ['Bowling', 3], ['Ev işi / temizlik', 3.3], ['Bahçe işi', 4], ['Diğer', 5]];
+  const actKcal = (met, kg, min) => Math.round((met - 1) * kg * min / 60);
+  /* Günün hakkı: hedef + ekstra aktivitenin seçilen oranı (p.eatBack: 0, 0.5 ya da 1) */
+  function dayBudget(p, dateStr) {
+    const t = targets(p), acts = (p.acts && p.acts[dateStr]) || [];
+    const burned = acts.reduce((a, x) => a + (x.k || 0), 0), share = p.eatBack == null ? 0.5 : p.eatBack, add = Math.round(burned * share / 10) * 10;
+    return { t, burned, add, kcal: t.kcal + add, protein: t.protein, fat: t.fat, carb: t.carb + Math.round(add / 4) };
+  }
+
   /* Öğün saatleri: uyanma ve yatma saatine göre */
   function mealTimes(p) {
     const toMin = x => { const a = (x || '07:00').split(':'); return +a[0] * 60 + +a[1]; };
@@ -389,6 +400,6 @@ const LOGIC = (() => {
   }
 
   return { iso, today, parse, addDays, dow, monday, daysBetween, DAYS, DAYS_S, fmtDate, targets, bmi, bmiLabel, bodyFat, trend, advice, lastWeight, age,
-    TYPES, schedule, workout, steps, weekNo, loadFor, FOOD, MEALS, EXCL, dayPlan, shopping, shopAmount, amount, mealTimes, nut, scaleMeal, pick, slotsFor };
+    TYPES, schedule, workout, steps, weekNo, loadFor, ACTS, actKcal, dayBudget, FOOD, MEALS, EXCL, dayPlan, shopping, shopAmount, amount, mealTimes, nut, scaleMeal, pick, slotsFor };
 })();
 if (typeof module !== 'undefined') module.exports = LOGIC;
