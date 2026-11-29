@@ -8,7 +8,7 @@
   const mem = {};
   const store = { get() { try { return localStorage.getItem(KEY); } catch (e) { return mem.v || null; } }, set(v) { try { localStorage.setItem(KEY, v); } catch (e) { mem.v = v; } } };
 
-  let S = { v: 1, active: 0, profiles: [null, null], house: { excl: [], swaps: {}, shop: {} } };
+  let S = { v: 1, active: 0, profiles: [null, null], house: { excl: [], swaps: {}, shop: {}, myFoods: [] } };
   function norm(o) {
     o = o && typeof o === 'object' ? o : {};
     const ps = Array.isArray(o.profiles) ? o.profiles : [];
@@ -16,13 +16,14 @@
       const p = ps[i]; if (!p || typeof p !== 'object' || !p.name || !(p.height > 0)) return null;
       const q = Object.assign({ sex: 'm', birth: 1990, job: 'masa', level: 'baslangic', pace: 'dengeli', wake: '07:00', sleep: '23:30', snacks: 1, walk: 0, mains: 'koa', calAdj: 0, diff: 0, startDate: L.today() }, p);
       ['weights', 'meas', 'workouts'].forEach(k => { if (!Array.isArray(q[k])) q[k] = []; });
-      ['water', 'eaten', 'walked'].forEach(k => { if (!q[k] || typeof q[k] !== 'object') q[k] = {}; });
+      ['water', 'eaten', 'walked', 'extra'].forEach(k => { if (!q[k] || typeof q[k] !== 'object') q[k] = {}; });
       if (!Array.isArray(q.week) || q.week.length !== 7) q.week = [1, 0, 1, 0, 1, 0, 0].map(on => ({ on: !!on, min: 30 }));
       if (!(q.startWeight > 0)) q.startWeight = q.weights.length ? q.weights[0].kg : 80;
       if (!(q.target > 0)) q.target = q.startWeight;
       return q;
     }) };
     if (!Array.isArray(out.house.excl)) out.house.excl = [];
+    if (!Array.isArray(out.house.myFoods)) out.house.myFoods = [];
     if (!out.profiles[out.active] && out.profiles[1 - out.active]) out.active = 1 - out.active;
     return out;
   }
@@ -106,14 +107,23 @@
     }
     return h + '</div><button class="chk ' + (eaten ? 'on' : '') + '" data-a="eat" data-v="' + date + '|' + r.slot + '" aria-label="Yedim"></button></div>';
   }
+  const extrasOf = (p, d) => (p.extra && p.extra[d]) || [];
+  const myFoods = () => (S.house.myFoods = S.house.myFoods || []);
+  const foodCalc = (x, g) => ({ k: x.k * g / 100, p: x.p * g / 100, c: x.c * g / 100, f: x.f * g / 100 });
+  const unitTxt = (x, g) => { const q = Math.round(g / x.g * 10) / 10; return String(q).replace('.', ',') + ' ' + x.u + (x.custom ? '' : ' (' + Math.round(g) + ' g)'); };
+  function extraRows(p, date) {
+    return extrasOf(p, date).map((e, i) => '<div class="meal"><div class="emo e-x">🍴</div><div class="grow"><div class="row between"><span class="tiny mute" style="font-weight:700;letter-spacing:.06em;text-transform:uppercase">Liste dışı</span><span class="tiny num">' + Math.round(e.k) + ' kcal</span></div><div class="nm">' + esc(e.n) + '</div><div class="tiny mute">' + esc(e.a) + ' · P ' + Math.round(e.p) + ' g · K ' + Math.round(e.c) + ' g · Y ' + Math.round(e.f) + ' g</div></div><button class="mute" style="padding:8px" data-a="xdel" data-v="' + date + '|' + i + '" aria-label="Sil">✕</button></div>').join('') +
+      '<div class="meal" style="justify-content:center"><button class="btn ghost sm" data-a="xadd" data-v="' + date + '">+ Liste dışı bir şey yedim</button></div>';
+  }
   function kcalCard(p, date) {
     const plan = L.dayPlan(p, date, S.house), e = p.eaten[date] || {};
-    const eat = plan.rows.filter(r => e[r.slot]).reduce((s, r) => ({ k: s.k + r.n.k, p: s.p + r.n.p, c: s.c + r.n.c, f: s.f + r.n.f }), { k: 0, p: 0, c: 0, f: 0 });
+    const ex = extrasOf(p, date), exK = ex.reduce((s, x) => s + x.k, 0);
+    const eat = plan.rows.filter(r => e[r.slot]).map(r => r.n).concat(ex).reduce((s, r) => ({ k: s.k + r.k, p: s.p + r.p, c: s.c + r.c, f: s.f + r.f }), { k: 0, p: 0, c: 0, f: 0 });
     const t = plan.t, fr = Math.min(1, eat.k / t.kcal), C = 2 * Math.PI * 44;
     const mac = (n, v, tg, col) => '<div class="macro"><div class="l"><span>' + n + '</span><span class="num">' + Math.round(v) + ' / ' + tg + ' g</span></div><div class="bar"><i style="width:' + Math.min(100, v / tg * 100) + '%;background:' + col + '"></i></div></div>';
-    return '<div class="card"><div class="eyebrow">Günlük hedef</div><div class="kcal"><div class="ring"><svg width="104" height="104"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12B5A0"/><stop offset="1" stop-color="#6C4DF5"/></linearGradient></defs><circle cx="52" cy="52" r="44" fill="none" stroke="#EEEAF7" stroke-width="10"/><circle cx="52" cy="52" r="44" fill="none" stroke="url(#rg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (C * fr) + ' ' + C + '"' + (fr ? '' : ' opacity="0"') + '/></svg><div class="c"><b>' + Math.round(t.kcal - eat.k) + '</b><span class="tiny mute">kcal kaldı</span></div></div><div class="grow">' +
+    return '<div class="card"><div class="eyebrow">Günlük hedef</div><div class="kcal"><div class="ring"><svg width="104" height="104"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12B5A0"/><stop offset="1" stop-color="#6C4DF5"/></linearGradient></defs><circle cx="52" cy="52" r="44" fill="none" stroke="#EEEAF7" stroke-width="10"/><circle cx="52" cy="52" r="44" fill="none" stroke="url(#rg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (C * fr) + ' ' + C + '"' + (fr ? '' : ' opacity="0"') + '/></svg><div class="c"><b' + (eat.k > t.kcal + 5 ? ' style="color:var(--acc)"' : '') + '>' + Math.abs(Math.round(t.kcal - eat.k)) + '</b><span class="tiny mute">' + (eat.k > t.kcal + 5 ? 'kcal fazla' : 'kcal kaldı') + '</span></div></div><div class="grow">' +
       mac('Protein', eat.p, t.protein, 'linear-gradient(90deg,#FF5A3C,#FF4D8D)') + mac('Karbonhidrat', eat.c, t.carb, 'linear-gradient(90deg,#FFB020,#FF8A3C)') + mac('Yağ', eat.f, t.fat, 'linear-gradient(90deg,#6C4DF5,#2F7DF6)') + '</div></div>' +
-      '<div class="tiny mute" style="margin-top:10px">Hedef ' + t.kcal + ' kcal · bugünkü plan ' + Math.round(plan.sum.k) + ' kcal, ' + Math.round(plan.sum.p) + ' g protein</div></div>';
+      '<div class="tiny mute" style="margin-top:10px">Hedef ' + t.kcal + ' kcal · bugünkü plan ' + Math.round(plan.sum.k) + ' kcal, ' + Math.round(plan.sum.p) + ' g protein' + (exK ? ' · liste dışı ' + Math.round(exK) + ' kcal' : '') + '</div></div>';
   }
 
   /* ---------- sekmeler ---------- */
@@ -132,7 +142,7 @@
     h += weekStrip(p, td, 'wk');
     h += kcalCard(p, td);
     const plan = L.dayPlan(p, td, S.house);
-    h += '<div class="card flush">' + plan.rows.map(r => mealRow(p, td, r, false)).join('') + '</div>';
+    h += '<div class="card flush">' + plan.rows.map(r => mealRow(p, td, r, false)).join('') + extraRows(p, td) + '</div>';
     const wt = p.water[td] || 0;
     h += '<div class="card"><div class="row between"><div><div class="eyebrow">Su</div><div class="h2 num">' + String(Math.round(wt * 25) / 100).replace('.', ',') + ' / ' + tr(t.water * 0.25, 1) + ' L</div></div><span class="pill">' + wt + ' / ' + t.water + ' bardak</span></div><div class="water">' +
       Array.from({ length: Math.max(t.water, wt) }, (_, i) => '<button class="' + (i < wt ? 'on' : '') + '" data-a="water" data-v="' + (i + 1) + '" aria-label="' + (i + 1) + '. bardak"></button>').join('') + '</div></div>';
@@ -164,7 +174,7 @@
     let h = top('Beslenme', prettyDay(d));
     h += weekStrip(p, d, 'day').replace(/<div class="t">[^<]*<\/div>/g, '');
     h += kcalCard(p, d);
-    h += '<div class="card flush">' + plan.rows.map(r => mealRow(p, d, r, true)).join('') + '</div>';
+    h += '<div class="card flush">' + plan.rows.map(r => mealRow(p, d, r, true)).join('') + extraRows(p, d) + '</div>';
     h += '<button class="btn grn wide" data-a="shop">Haftalık alışveriş listesi</button>';
     h += '<p class="small mute" style="margin:12px 2px 0">Yemekler ikiniz için ortaktır, porsiyonlar kişiye göre hesaplanır. Gramajlar çiğ ağırlıktır. Çay, kahve (şekersiz), su ve çiğ yeşillik serbesttir.</p>';
     return h;
@@ -245,7 +255,7 @@
     if (err) { const e = $('#ferr'); e.textContent = err; e.style.display = 'block'; e.scrollIntoView({ block: 'center' }); return; }
     const lowBmi = L.bmi(target, height) < 18.5;
     const cur = f.edit ? P() : null, td = L.today();
-    const p = cur || { weights: [], meas: [], workouts: [], water: {}, eaten: {}, walked: {}, calAdj: 0, diff: 0, startDate: td, startWeight: weight };
+    const p = cur || { weights: [], meas: [], workouts: [], water: {}, eaten: {}, walked: {}, extra: {}, calAdj: 0, diff: 0, startDate: td, startWeight: weight };
     Object.assign(p, { name: String(f.name).trim().slice(0, 20), sex: f.sex, birth, height, target, job: f.job, level: f.level, pace: f.pace, week: f.week, wake: f.wake || '07:00', sleep: f.sleep || '23:30', snacks: +f.snacks, walk: +f.walk || 0, mains: f.mains || 'koa' });
     if (!cur) p.weights.push({ d: td, kg: weight });
     else if (Math.abs(weight - L.lastWeight(p)) > 0.04) setWeight(p, td, weight);
@@ -292,6 +302,22 @@
       title = 'Alışveriş listesi';
       body = '<p class="small mute" style="margin-bottom:6px">' + L.fmtDate(wkk) + ' – ' + L.fmtDate(L.addDays(wkk, 6)) + ' haftası · ' + ps.map(x => esc(x.name)).join(' + ') + ' için toplam</p>' +
         Object.keys(g).sort((a, b) => a.localeCompare(b, 'tr')).map(k => '<div class="sec">' + k + '</div><div class="card flush">' + g[k].map(it => '<div class="meal" style="padding:10px 14px;align-items:center"><button class="chk ' + (ck[it.id] ? 'on' : '') + '" data-a="shopck" data-v="' + it.id + '"></button><div class="grow row between"><span style="' + (ck[it.id] ? 'text-decoration:line-through;color:var(--mute)' : 'font-weight:600') + '">' + esc(it.name) + '</span><span class="small mute">' + L.shopAmount(it.id, it.g) + '</span></div></div>').join('') + '</div>').join('');
+    } else if (s.type === 'food') {
+      title = s.sel ? s.sel.n : s.custom ? 'Kendi yiyeceğim' : 'Ne yedin?';
+      if (s.sel) {
+        const x = s.sel, v = foodCalc(x, s.g);
+        body = '<button class="btn ghost sm" data-a="xback" style="padding:0;margin-bottom:6px">‹ Listeye dön</button>' +
+          '<div class="row" style="justify-content:center;gap:18px;margin:8px 0 14px"><button class="round" data-a="xstep" data-v="-0.5">−</button><div style="text-align:center;min-width:150px"><div class="big" style="font-size:44px" id="xq">' + String(Math.round(s.g / x.g * 10) / 10).replace('.', ',') + '</div><div class="small mute">' + esc(x.u) + '</div></div><button class="round" data-a="xstep" data-v="0.5">+</button></div>' +
+          (x.custom ? '' : '<div class="f"><label>ya da gram olarak</label><input class="inp" id="fg" inputmode="decimal" value="' + Math.round(s.g) + '"><div class="hint">1 ' + esc(x.u) + ' ≈ ' + x.g + ' g</div></div>') +
+          '<div class="stats" style="grid-template-columns:repeat(4,1fr)" id="xsum"><div class="stat"><b>' + Math.round(v.k) + '</b><span>kcal</span></div><div class="stat"><b>' + Math.round(v.p) + '</b><span>protein</span></div><div class="stat"><b>' + Math.round(v.c) + '</b><span>karb.</span></div><div class="stat"><b>' + Math.round(v.f) + '</b><span>yağ</span></div></div>' +
+          '<button class="btn wide" data-a="xsave">Bugüne ekle</button><p class="tiny mute" style="margin-top:10px">Değerler ortalama tahmindir; pişirme şekli ve porsiyona göre değişebilir.</p>';
+      } else if (s.custom) {
+        const fi = (k, n, ph, mode) => '<div class="f"><label>' + n + '</label><input class="inp" data-c="' + k + '" placeholder="' + ph + '" ' + (mode ? 'inputmode="decimal"' : '') + '></div>';
+        body = '<button class="btn ghost sm" data-a="xback" style="padding:0;margin-bottom:6px">‹ Listeye dön</button><p class="small mute" style="margin-bottom:12px">Paketin üstündeki ya da bildiğin değerleri <b>bir porsiyon</b> için yaz. Kaydedilir, sonra aramada çıkar.</p>' +
+          fi('n', 'Adı', 'ör. Annemin böreği') + '<div class="g2">' + fi('k', 'Kalori (kcal)', '250', 1) + fi('p', 'Protein (g)', '10', 1) + fi('c', 'Karbonhidrat (g)', '30', 1) + fi('f', 'Yağ (g)', '9', 1) + '</div><div id="cerr" class="note" style="display:none"></div><button class="btn wide" data-a="xcsave">Kaydet ve devam et</button>';
+      } else {
+        body = '<input class="inp" id="fq" placeholder="Ara: lahmacun, baklava, döner..." autocomplete="off" value="' + esc(s.q || '') + '"><div id="fres" style="margin-top:10px">' + foodResults() + '</div>';
+      }
     } else if (s.type === 'export') {
       title = 'Yedek al';
       body = '<p class="small mute" style="margin-bottom:10px">Aşağıdaki metin tüm verilerinizi içerir. Paylaş ile kendine e-posta/WhatsApp at ya da kopyalayıp bir nota yapıştır.</p><textarea class="inp" id="bk" readonly>' + esc(JSON.stringify(S)) + '</textarea><div class="row" style="margin-top:10px"><button class="btn sm grow" data-a="share">Paylaş / kaydet</button><button class="btn sm sec2 grow" data-a="copy">Kopyala</button></div>';
@@ -303,6 +329,18 @@
     } else if (s.type === 'msg') { title = s.title; body = '<p style="margin-bottom:16px">' + esc(s.body) + '</p><button class="btn wide" data-a="close">Tamam</button>'; }
     el.innerHTML = '<div class="scrim" data-a="scrim"><div class="sheet"><div class="hd"><h2>' + esc(title) + '</h2><button class="x" data-a="close" aria-label="Kapat">×</button></div><div class="bd">' + body + '</div></div></div>';
     drawStills();
+  }
+
+  function foodResults() {
+    const s = ui.sheet, p = P(), q = (s.q || '').trim();
+    const row = x => '<button class="exl" data-a="xsel" data-v="' + esc(x.n) + '"><div class="grow"><div class="nm">' + esc(x.n) + (x.custom ? ' <span class="pill p1">benim</span>' : '') + '</div><div class="small mute">1 ' + esc(x.u) + (x.custom ? '' : ' (' + x.g + ' g)') + ' · ' + Math.round(x.k * x.g / 100) + ' kcal · P ' + Math.round(x.p * x.g / 100) + ' g</div></div><span class="chev">›</span></button>';
+    const own = '<button class="exl" data-a="xcustom"><div class="grow"><div class="nm" style="color:var(--vio)">Bulamadım, kendim gireceğim</div><div class="small mute">Kalori ve makroyu elle yaz</div></div><span class="chev">›</span></button>';
+    if (q) { const r = FOODDB.search(q, myFoods()); return '<div class="card flush">' + (r.length ? r.map(row).join('') : '<div class="empty">"' + esc(q) + '" için sonuç yok.</div>') + own + '</div>'; }
+    if (s.cat) return '<button class="btn ghost sm" data-a="xcat" data-v="" style="padding:0;margin-bottom:6px">‹ Kategoriler</button><div class="card flush">' + FOODDB.byCat(s.cat).map(row).join('') + '</div>';
+    const rec = (p.recent || []).map(n => myFoods().find(x => x.n === n) || FOODDB.list.find(x => x.n === n)).filter(Boolean);
+    return (rec.length ? '<div class="sec" style="margin-top:6px">Son eklediklerin</div><div class="card flush">' + rec.map(row).join('') + '</div>' : '') +
+      (myFoods().length ? '<div class="sec">Kendi yiyeceklerim</div><div class="card flush">' + myFoods().map(row).join('') + '</div>' : '') +
+      '<div class="sec"' + (rec.length ? '' : ' style="margin-top:6px"') + '>Kategoriler</div><div class="seg wrap">' + FOODDB.cats().map(c => '<button data-a="xcat" data-v="' + esc(c) + '" style="min-height:38px;font-size:13px">' + esc(c) + '</button>').join('') + '</div><div class="card flush" style="margin-top:12px">' + own + '</div>';
   }
 
   /* ---------- oynatıcı ---------- */
@@ -413,6 +451,19 @@
     swap: v => { const [d, s] = v.split('|'), k = L.monday(d) + '|' + L.dow(d) + '|' + s; S.house.swaps[k] = (S.house.swaps[k] || 0) + 1; save(); keepScroll(render); },
     water: v => { const p = P(), td = L.today(); p.water[td] = (p.water[td] || 0) === +v ? +v - 1 : +v; save(); keepScroll(render); },
     walk: () => { const p = P(), td = L.today(); p.walked = p.walked || {}; p.walked[td] = !p.walked[td]; save(); keepScroll(render); },
+    xadd: v => { openSheet({ type: 'food', d: v, q: '' }); setTimeout(() => { const i = $('#fq'); i && i.focus(); }, 250); },
+    xcat: v => { ui.sheet.cat = v || null; $('#fres').innerHTML = foodResults(); document.querySelector('.sheet .bd').scrollTop = 0; },
+    xsel: v => { const x = myFoods().find(f => f.n === v) || FOODDB.list.find(f => f.n === v); if (!x) return; ui.sheet.sel = x; ui.sheet.g = x.g; renderSheet(); },
+    xback: () => { ui.sheet.sel = null; ui.sheet.custom = false; renderSheet(); },
+    xcustom: () => { ui.sheet.custom = true; renderSheet(); },
+    xstep: v => { const s = ui.sheet, x = s.sel; const q = Math.max(0.5, Math.round((s.g / x.g + (+v)) * 2) / 2); s.g = q * x.g; renderSheet(); },
+    xcsave: () => { const g = k => document.querySelector('[data-c="' + k + '"]').value, n = String(g('n')).trim().slice(0, 40), k = numIn(g('k')); const er = $('#cerr');
+      if (!n || !(k >= 0 && k <= 5000)) { er.textContent = 'Ad ve kalori gerekli.'; er.style.display = 'block'; return; }
+      const x = { n, k, p: numIn(g('p')) || 0, c: numIn(g('c')) || 0, f: numIn(g('f')) || 0, u: 'porsiyon', g: 100, custom: 1 };
+      const L2 = myFoods(), i = L2.findIndex(f => f.n === n); if (i >= 0) L2[i] = x; else L2.unshift(x); save(); ui.sheet.custom = false; ui.sheet.sel = x; ui.sheet.g = 100; renderSheet(); },
+    xsave: () => { const s = ui.sheet, x = s.sel, p = P(), v = foodCalc(x, s.g); p.extra = p.extra || {}; (p.extra[s.d] = p.extra[s.d] || []).push({ n: x.n, a: unitTxt(x, s.g), k: Math.round(v.k), p: Math.round(v.p * 10) / 10, c: Math.round(v.c * 10) / 10, f: Math.round(v.f * 10) / 10 });
+      p.recent = [x.n].concat((p.recent || []).filter(n => n !== x.n)).slice(0, 8); save(); closeSheet(); keepScroll(render); },
+    xdel: v => { const [d, i] = v.split('|'), p = P(); if (p.extra && p.extra[d]) { p.extra[d].splice(+i, 1); save(); keepScroll(render); } },
     shop: () => openSheet({ type: 'shop' }),
     shopck: v => { const k = L.monday(ui.day); S.house.shop[k] = S.house.shop[k] || {}; S.house.shop[k][v] = !S.house.shop[k][v]; save(); const bd = document.querySelector('.sheet .bd'), y = bd.scrollTop; renderSheet(); document.querySelector('.sheet .bd').scrollTop = y; },
     addw: () => { openSheet({ type: 'addw' }); setTimeout(() => { const i = $('#iw'); i && i.focus(); }, 250); },
@@ -445,6 +496,11 @@
     pquit: () => openSheet({ type: 'confirm', title: 'Antrenmandan çık', body: 'Antrenman yarıda kalacak ve kaydedilmeyecek.', yes: 'Çık', fn: () => { ui.player = null; awake(false); renderPlayer(); } }),
     feel: v => finishWorkout(+v)
   };
+  document.addEventListener('input', e => {
+    const s = ui.sheet; if (!s || s.type !== 'food') return;
+    if (e.target.id === 'fq') { s.q = e.target.value; s.cat = null; $('#fres').innerHTML = foodResults(); }
+    if (e.target.id === 'fg' && s.sel) { const g = numIn(e.target.value); if (g > 0 && g <= 5000) { s.g = g; const v = foodCalc(s.sel, g); $('#xq').textContent = String(Math.round(g / s.sel.g * 10) / 10).replace('.', ','); const b = document.querySelectorAll('#xsum b'); [v.k, v.p, v.c, v.f].forEach((n, i) => b[i].textContent = Math.round(n)); } }
+  });
   document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el) return; const fn = A[el.dataset.a]; if (fn) fn(el.dataset.v, e, el); });
   window.__back = () => {
     if (ui.sheet) { A.close(); return true; }

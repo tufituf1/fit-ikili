@@ -24,5 +24,6 @@ Tarayıcıda da açılıp denenebilir.
 
 - `web/src/exercises.js` — hareketler, pozlar, anlatımlar
 - `web/src/logic.js` — kalori hesabı, program şablonları, yemekler
+- `web/src/foods.js` — liste dışı yiyecekler için besin veritabanı
 - `web/src/rig.js` — animasyon motoru
 - `web/src/app.js`, `style.css` — arayüz
