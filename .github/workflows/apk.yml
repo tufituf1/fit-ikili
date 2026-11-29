@@ -2,6 +2,8 @@ name: APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,7 +17,16 @@ jobs:
         with:
           gradle-version: "8.9"
       - run: gradle assembleRelease --no-daemon
+      - run: cp app/build/outputs/apk/release/app-release.apk FitIkili.apk
       - uses: actions/upload-artifact@v4
         with:
           name: FitIkili-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: FitIkili.apk
+      # APK'yı doğrudan indirilebilir tek dosya olarak yayınla
+      - name: Sürüm olarak yayınla
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete son --yes --cleanup-tag || true
+          gh release create son FitIkili.apk --title "Fit İkili (son sürüm)" --notes "Telefona kurmak için FitIkili.apk dosyasını indir." --target "$GITHUB_SHA"
