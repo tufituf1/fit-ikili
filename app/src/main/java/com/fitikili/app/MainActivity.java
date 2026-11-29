@@ -51,9 +51,14 @@ public class MainActivity extends Activity {
                 fileCallback = cb;
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
+                String type = "*/*";
                 try {
-                    startActivityForResult(Intent.createChooser(i, "Yedek dosyası seç"), PICK_FILE);
+                    String[] acc = p.getAcceptTypes();
+                    if (acc != null && acc.length > 0 && acc[0] != null && acc[0].contains("/")) type = acc[0];
+                } catch (Exception e) { }
+                i.setType(type);
+                try {
+                    startActivityForResult(Intent.createChooser(i, type.startsWith("image") ? "Fotoğraf seç" : "Dosya seç"), PICK_FILE);
                 } catch (Exception e) {
                     fileCallback = null;
                     return false;
@@ -111,6 +116,23 @@ public class MainActivity extends Activity {
                 if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
                 else v.vibrate(ms);
             } catch (Exception e) { }
+        }
+
+        @JavascriptInterface
+        public void setReminders(String json) {
+            ReminderReceiver.save(getApplicationContext(), json);
+        }
+
+        @JavascriptInterface
+        public void askNotify() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77);
+                    } catch (Exception e) { }
+                }
+            });
         }
 
         @JavascriptInterface

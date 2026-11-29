@@ -220,3 +220,8 @@ nav button.on{color:var(--vio);background:#EFEBFF}
 
 #sheet .scrim{z-index:80}
 .emo.e-x{background:#DCEBFF}
+.swapb{width:44px;align-self:stretch;flex:none;font-size:19px;color:var(--vio);border-left:1px solid var(--line)}
+.tog{width:50px;height:30px;border-radius:15px;background:#D9D4E8;position:relative;flex:none;transition:background .15s}
+.tog i{position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.tog.on{background:linear-gradient(135deg,#12B5A0,#2F7DF6)}.tog.on i{transform:translateX(20px)}
+select.inp{-webkit-appearance:none;appearance:none}

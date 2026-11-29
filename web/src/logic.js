@@ -94,6 +94,14 @@ const LOGIC = (() => {
   const SPLIT = { 1: ['fullA'], 2: ['fullA', 'fullB'], 3: ['fullA', 'hiit', 'fullB'], 4: ['upper', 'lower', 'hiit', 'fullA'],
     5: ['upper', 'lower', 'hiit', 'fullB', 'cardio'], 6: ['upper', 'lower', 'hiit', 'upper', 'lower', 'cardio'], 7: ['upper', 'lower', 'hiit', 'upper', 'lower', 'cardio', 'cardio'] };
   const LV = { baslangic: 0, orta: 1, ileri: 2 };
+  /* Aynı kas grubunu çalıştıran alternatifler */
+  const ALT = { goblet: ['squat', 'bandsquat', 'sumo', 'bridge'], squat: ['goblet', 'bandsquat', 'sumo', 'bridge'], bandsquat: ['goblet', 'squat', 'sumo'], sumo: ['goblet', 'squat', 'bridge'],
+    rdl: ['bridge', 'superman', 'birddog'], lunge: ['bridge', 'squat', 'sumo', 'goblet'], bridge: ['rdl', 'sumo', 'superman'], calf: ['highknee', 'squat'],
+    pushup: ['kneepush', 'floorpress'], kneepush: ['floorpress', 'pushup'], floorpress: ['kneepush', 'pushup'], ohp: ['lateral', 'thruster'], lateral: ['ohp'],
+    row: ['bandrow', 'superman'], bandrow: ['row', 'superman'], curl: ['bandrow', 'row'], kickback: ['kneepush', 'floorpress', 'pushup'],
+    plank: ['deadbug', 'birddog', 'crunch'], crunch: ['deadbug', 'legraise', 'plank'], deadbug: ['birddog', 'crunch', 'plank'], legraise: ['crunch', 'deadbug', 'plank'], birddog: ['superman', 'deadbug'], superman: ['birddog', 'bridge'],
+    rope: ['jack', 'highknee'], jack: ['highknee', 'rope'], highknee: ['jack', 'rope'], climber: ['highknee', 'jack', 'plank'], burpee: ['thruster', 'squat', 'jack'], thruster: ['squat', 'goblet', 'jack'] };
+  const alternatives = id => (ALT[id] || []).filter(x => EX.get(x));
   function schedule(p) {
     const on = p.week.map((d, i) => d.on ? i : -1).filter(i => i >= 0);
     const types = SPLIT[Math.min(7, on.length)] || [];
@@ -111,19 +119,20 @@ const LOGIC = (() => {
     const T = TYPES[type]; if (!T) return null;
     const lv = LV[p.level], wk = weekNo(p), diff = p.diff || 0;
     const sub = id => id === 'PUSH' ? (lv === 0 || (p.sex === 'f' && lv === 1) ? 'kneepush' : 'pushup') : id === 'BURP' ? (lv === 0 ? 'squat' : 'burpee') : id;
-    const all = T.pool.map(sub);
+    const sw = id => (p.swapEx && p.swapEx[id] && EX.get(p.swapEx[id])) ? p.swapEx[id] : id;
+    const origs = T.pool.map(sub), all = origs.map(sw);
     const warm = [{ id: 'highknee', sec: 40, note: 'Yavaş tempo' }, { id: 'jack', sec: 40 }, { id: 'squat', sec: 40, note: 'Yarım menzil, yavaş' }];
     const cool = [{ id: 'fold', sec: 30 }, { id: 'hipflex', sec: 30, note: 'Her taraf 15 sn' }, { id: 'child', sec: 30 }];
     if (type !== 'lower') cool.splice(2, 0, { id: 'cobra', sec: 25 });
     const prog = [0, 1, 2, 3][wk % 4];
     const buildCircuit = (n, rounds) => {
       const work = [30, 40, 45][lv] + Math.min(10, Math.max(-10, diff * 5)), rest = [30, 20, 15][lv];
-      const blocks = all.slice(0, n).map(id => ({ id, sets: rounds, sec: work, rest, load: loadFor(EX.get(id), p), circuit: 1 }));
+      const blocks = all.slice(0, n).map((id, i) => ({ id, orig: origs[i], sets: rounds, sec: work, rest, load: loadFor(EX.get(id), p), circuit: 1 }));
       return finish({ type, title: T.title, focus: T.focus, warm, cool, blocks, circuit: true, rounds, work, rest });
     };
     const buildSets = (n, sets) => {
-      const blocks = all.slice(0, n).map(id => {
-        const ex = EX.get(id), b = { id, sets, rest: [60, 50, 45][lv], load: loadFor(ex, p) };
+      const blocks = all.slice(0, n).map((id, i) => {
+        const ex = EX.get(id), b = { id, orig: origs[i], sets, rest: [60, 50, 45][lv], load: loadFor(ex, p) };
         if (ex.type === 'time') b.sec = Math.max(15, [20, 30, 45][lv] + prog * 5 + diff * 5);
         else { const base = ex.cat === 'core' ? [10, 12, 15][lv] : [10, 11, 12][lv]; b.reps = Math.max(6, Math.min(20, base + prog + diff * 2)); b.each = !!ex.each; }
         return b;
@@ -151,13 +160,13 @@ const LOGIC = (() => {
     w.warm.forEach((x, i) => S.push({ kind: 'work', phase: 'Isınma', id: x.id, sec: x.sec, note: x.note, label: 'Isınma ' + (i + 1) + '/' + w.warm.length }));
     if (w.circuit) {
       for (let r = 0; r < w.rounds; r++) w.blocks.forEach((b, i) => {
-        S.push({ kind: 'rest', sec: r === 0 && i === 0 ? 10 : b.rest, next: b.id });
-        S.push({ kind: 'work', phase: 'Ana bölüm', id: b.id, sec: b.sec, load: b.load, label: 'Tur ' + (r + 1) + '/' + w.rounds + ' · ' + (i + 1) + '/' + w.blocks.length });
+        S.push({ kind: 'rest', sec: r === 0 && i === 0 ? 10 : b.rest, next: b.id, orig: b.orig });
+        S.push({ kind: 'work', phase: 'Ana bölüm', id: b.id, orig: b.orig, circuit: 1, sec: b.sec, load: b.load, label: 'Tur ' + (r + 1) + '/' + w.rounds + ' · ' + (i + 1) + '/' + w.blocks.length });
       });
     } else {
       w.blocks.forEach((b, i) => { for (let s = 0; s < b.sets; s++) {
-        if (i || s) S.push({ kind: 'rest', sec: b.rest, next: b.id }); else S.push({ kind: 'rest', sec: 10, next: b.id });
-        S.push({ kind: 'work', phase: 'Ana bölüm', id: b.id, sec: b.sec, reps: b.reps, each: b.each, load: b.load, label: 'Hareket ' + (i + 1) + '/' + w.blocks.length + ' · Set ' + (s + 1) + '/' + b.sets });
+        if (i || s) S.push({ kind: 'rest', sec: b.rest, next: b.id, orig: b.orig }); else S.push({ kind: 'rest', sec: 10, next: b.id, orig: b.orig });
+        S.push({ kind: 'work', phase: 'Ana bölüm', id: b.id, orig: b.orig, sec: b.sec, reps: b.reps, each: b.each, load: b.load, label: 'Hareket ' + (i + 1) + '/' + w.blocks.length + ' · Set ' + (s + 1) + '/' + b.sets });
       } });
     }
     w.cool.forEach((x, i) => { S.push({ kind: 'rest', sec: i ? 5 : 10, next: x.id }); S.push({ kind: 'work', phase: 'Soğuma', id: x.id, sec: x.sec, note: x.note, label: 'Esneme ' + (i + 1) + '/' + w.cool.length }); });
@@ -379,9 +388,62 @@ const LOGIC = (() => {
   const actKcal = (met, kg, min) => Math.round((met - 1) * kg * min / 60);
   /* Günün hakkı: hedef + ekstra aktivitenin seçilen oranı (p.eatBack: 0, 0.5 ya da 1) */
   function dayBudget(p, dateStr) {
-    const t = targets(p), acts = (p.acts && p.acts[dateStr]) || [];
-    const burned = acts.reduce((a, x) => a + (x.k || 0), 0), share = p.eatBack == null ? 0.5 : p.eatBack, add = Math.round(burned * share / 10) * 10;
-    return { t, burned, add, kcal: t.kcal + add, protein: t.protein, fat: t.fat, carb: t.carb + Math.round(add / 4) };
+    const t = targets(p), acts = (p.acts && p.acts[dateStr]) || [], w = p.health && p.watch && p.watch[dateStr];
+    const manual = acts.reduce((a, x) => a + (x.k || 0), 0);
+    // saat bağlıysa: saatin ölçtüğü aktif kalori, planın zaten varsaydığı hareketi aşıyorsa aşan kısım sayılır
+    const assumed = Math.max(0, t.tdee - t.bmr), fromWatch = w && w.active > 0;
+    const burned = fromWatch ? Math.max(0, Math.round(w.active - assumed)) : manual;
+    const share = p.eatBack == null ? 0.5 : p.eatBack, add = Math.round(burned * share / 10) * 10;
+    return { t, burned, add, fromWatch: !!fromWatch, watch: w || null, assumed: Math.round(assumed), kcal: t.kcal + add, protein: t.protein, fat: t.fat, carb: t.carb + Math.round(add / 4) };
+  }
+
+  /* Haftalık özet */
+  function weekSummary(p, mon, house) {
+    const end = addDays(mon, 6), td = today(), sch = schedule(p), t = targets(p);
+    const plannedAll = sch.filter(Boolean).length;
+    let plannedSoFar = 0, kcalSum = 0, protSum = 0, logged = 0, water = 0, waterDays = 0, walked = 0, actK = 0, steps = 0, stepDays = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(mon, i); if (d > td) break;
+      if (sch[i]) plannedSoFar++;
+      const e = (p.eaten && p.eaten[d]) || {}, ex = (p.extra && p.extra[d]) || [];
+      const rows = dayPlan(p, d, house).rows.filter(r => e[r.slot]);
+      if (rows.length + ex.length > 0) { logged++; kcalSum += rows.reduce((a, r) => a + r.n.k, 0) + ex.reduce((a, x) => a + x.k, 0); protSum += rows.reduce((a, r) => a + r.n.p, 0) + ex.reduce((a, x) => a + x.p, 0); }
+      if (p.water && p.water[d]) { water += p.water[d]; waterDays++; }
+      if (p.walked && p.walked[d]) walked++;
+      ((p.acts && p.acts[d]) || []).forEach(x => actK += x.k);
+      if (p.watch && p.watch[d] && p.watch[d].steps) { steps += p.watch[d].steps; stepDays++; }
+    }
+    const done = p.workouts.filter(w => w.d >= mon && w.d <= end);
+    const inWeek = p.weights.filter(w => w.d >= mon && w.d <= end), before = p.weights.filter(w => w.d < mon);
+    const base = before.length ? before[before.length - 1].kg : (inWeek.length > 1 ? inWeek[0].kg : null);
+    const last = inWeek.length ? inWeek[inWeek.length - 1].kg : null;
+    const change = base != null && last != null ? last - base : null;
+    const avgK = logged ? kcalSum / logged : null, avgP = logged ? protSum / logged : null;
+    const R = { mon, end, plannedAll, plannedSoFar, done: done.length, doneMin: done.reduce((a, w) => a + w.min, 0), doneKcal: done.reduce((a, w) => a + w.kcal, 0), weighIns: inWeek.length, change, last, avgK, avgP, logged, target: t.kcal, protein: t.protein,
+      waterAvg: waterDays ? water / waterDays : null, waterGoal: t.water, walked, walkGoal: p.walk || 0, actK, stepsAvg: stepDays ? Math.round(steps / stepDays) : null, rate: t.rate, finished: end <= td };
+    const f2 = x => x.toFixed(1).replace('.', ',');
+    let tip;
+    if (!R.weighIns) tip = 'Bu hafta hiç tartılmadın; önümüzdeki hafta en az iki sabah aç karnına tartıl ki gidişatı görebilelim.';
+    else if (plannedSoFar >= 2 && R.done < plannedSoFar * 0.6) tip = 'Planlanan ' + plannedSoFar + ' antrenmanın ' + R.done + ' tanesini yaptın; önümüzdeki hafta ilk antrenmanı sabit bir saate bağla, gerekirse süreyi Profil\'den kısalt.';
+    else if (avgK != null && logged >= 3 && avgK > t.kcal * 1.1) tip = 'Kayıtlı günlerde ortalaman hedefin ' + Math.round(avgK - t.kcal) + ' kcal üstünde; önümüzdeki hafta liste dışı yediklerini bir öğünle sınırla.';
+    else if (change != null && change < -Math.max(1.2, (last || 80) * 0.013)) tip = 'Bu hafta ' + f2(-change) + ' kg ile hızlı gittin; kas kaybetmemek için protein hedefini tuttur ve kaloriyi daha fazla kısma.';
+    else if (change != null && change > -0.15 && R.done >= plannedSoFar * 0.8) tip = 'Tartı bu hafta yerinde saydı; önümüzdeki hafta her güne 20-30 dakika tempolu yürüyüş ekle ve porsiyonları tartarak hazırla.';
+    else if (avgP != null && logged >= 3 && avgP < t.protein * 0.75) tip = 'Proteinin hedefin altında kaldı (ortalama ' + Math.round(avgP) + ' g); önümüzdeki hafta her öğüne yumurta, yoğurt, tavuk ya da bakliyat ekle.';
+    else if (R.waterAvg != null && R.waterAvg < t.water * 0.6) tip = 'Su ortalaman ' + f2(R.waterAvg) + ' bardakta kaldı; önümüzdeki hafta her öğünden önce bir bardak iç.';
+    else if (logged < 3) tip = 'Yediklerini yalnızca ' + logged + ' gün işaretledin; önümüzdeki hafta her gün işaretlersen kalori ortalamanı ve nerede kaçırdığını görebiliriz.';
+    else tip = 'Plan yolunda gidiyor; önümüzdeki hafta aynı düzeni koru, zorlanmadığın harekette bir üst dambıla geç.';
+    R.tip = tip; return R;
+  }
+
+  /* Hatırlatma takvimi: yerel bildirimler için */
+  function reminders(p, cfg) {
+    const out = [], toMin = x => { const a = (x || '07:00').split(':'); return +a[0] * 60 + +a[1]; }, hm = x => ({ h: Math.floor(x / 60) % 24, m: Math.round(x % 60) });
+    const w = toMin(p.wake), sl = toMin(p.sleep) <= w ? toMin(p.sleep) + 1440 : toMin(p.sleep);
+    if (cfg.w) { const tm = toMin(cfg.wt || '19:00'), sch = schedule(p); sch.forEach((ty, i) => { if (ty) out.push(Object.assign({ id: 100 + i, dow: i, title: 'Antrenman zamanı, ' + p.name, body: TYPES[ty].title + ' · ' + p.week[i].min + ' dk. Hazırsan başlayalım.' }, hm(tm))); }); }
+    if (cfg.water) { let k = 0; for (let x = w + 120; x <= sl - 120 && k < 7; x += 120) out.push(Object.assign({ id: 200 + k++, dow: -1, title: 'Su molası', body: 'Bir bardak su iç ve uygulamada işaretle.' }, hm(x))); }
+    if (cfg.weigh) [0, 3].forEach(d => out.push(Object.assign({ id: 300 + d, dow: d, title: 'Tartı günü', body: 'Aç karnına tartıl ve kilonu uygulamaya gir.' }, hm(w + 10))));
+    if (cfg.walk && p.walk) out.push(Object.assign({ id: 400, dow: -1, title: 'Günlük yürüyüş', body: p.walk + ' dakikalık tempolu yürüyüşünü yaptın mı?' }, hm(toMin(cfg.walkT || '18:00'))));
+    return out;
   }
 
   /* Öğün saatleri: uyanma ve yatma saatine göre */
@@ -400,6 +462,6 @@ const LOGIC = (() => {
   }
 
   return { iso, today, parse, addDays, dow, monday, daysBetween, DAYS, DAYS_S, fmtDate, targets, bmi, bmiLabel, bodyFat, trend, advice, lastWeight, age,
-    TYPES, schedule, workout, steps, weekNo, loadFor, ACTS, actKcal, dayBudget, FOOD, MEALS, EXCL, dayPlan, shopping, shopAmount, amount, mealTimes, nut, scaleMeal, pick, slotsFor };
+    TYPES, schedule, workout, steps, weekNo, loadFor, ACTS, actKcal, dayBudget, alternatives, weekSummary, reminders, FOOD, MEALS, EXCL, dayPlan, shopping, shopAmount, amount, mealTimes, nut, scaleMeal, pick, slotsFor };
 })();
 if (typeof module !== 'undefined') module.exports = LOGIC;
