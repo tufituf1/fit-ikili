@@ -22,7 +22,18 @@ public class ReminderReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         try {
-            if (!ACT.equals(i.getAction())) { scheduleAll(c); return; }   // açılış, saat değişimi, güncelleme
+            if (StepTracker.ACT.equals(i.getAction())) {                  // gece yarısı öncesi adım okuması
+                if (!StepTracker.enabled(c)) return;
+                StepTracker.scheduleNightly(c);
+                final PendingResult pr = goAsync();
+                StepTracker.readOnce(c.getApplicationContext(), new Runnable() { public void run() { try { pr.finish(); } catch (Exception e) { } } });
+                return;
+            }
+            if (!ACT.equals(i.getAction())) {                             // açılış, saat değişimi, güncelleme
+                scheduleAll(c);
+                if (StepTracker.enabled(c)) StepTracker.scheduleNightly(c);
+                return;
+            }
             int id = i.getIntExtra("id", -1);
             JSONArray a = load(c);
             for (int k = 0; k < a.length(); k++) {

@@ -1168,7 +1168,7 @@ const LOGIC = (() => {
       if (p.water && p.water[d]) { water += p.water[d]; waterDays++; }
       if (p.walked && p.walked[d]) walked++;
       ((p.acts && p.acts[d]) || []).forEach(x => actK += x.k);
-      if (p.watch && p.watch[d] && p.watch[d].steps) { steps += p.watch[d].steps; stepDays++; }
+      if (p.stepLog && p.stepLog[d] > 0) { steps += p.stepLog[d]; stepDays++; }
     }
     const done = p.workouts.filter(w => w.d >= mon && w.d <= end);
     const inWeek = p.weights.filter(w => w.d >= mon && w.d <= end), before = p.weights.filter(w => w.d < mon);
@@ -1177,7 +1177,7 @@ const LOGIC = (() => {
     const change = base != null && last != null ? last - base : null;
     const avgK = logged ? kcalSum / logged : null, avgP = logged ? protSum / logged : null;
     const R = { mon, end, plannedAll, plannedSoFar, done: done.length, doneMin: done.reduce((a, w) => a + w.min, 0), doneKcal: done.reduce((a, w) => a + w.kcal, 0), weighIns: inWeek.length, change, last, avgK, avgP, logged, target: t.kcal, protein: t.protein,
-      waterAvg: waterDays ? water / waterDays : null, waterGoal: t.water, walked, walkGoal: p.walk || 0, actK, stepsAvg: stepDays ? Math.round(steps / stepDays) : null, rate: t.rate, finished: end <= td };
+      waterAvg: waterDays ? water / waterDays : null, waterGoal: t.water, walked, walkGoal: p.walk || 0, actK, stepsAvg: stepDays ? Math.round(steps / stepDays) : null, stepGoal: p.stepGoal || 8000, rate: t.rate, finished: end <= td };
     const f2 = x => x.toFixed(1).replace('.', ',');
     let tip;
     if (!R.weighIns) tip = 'Bu hafta hiç tartılmadın; önümüzdeki hafta en az iki sabah aç karnına tartıl ki gidişatı görebilelim.';
@@ -1186,6 +1186,7 @@ const LOGIC = (() => {
     else if (change != null && change < -Math.max(1.2, (last || 80) * 0.013)) tip = 'Bu hafta ' + f2(-change) + ' kg ile hızlı gittin; kas kaybetmemek için protein hedefini tuttur ve kaloriyi daha fazla kısma.';
     else if (change != null && change > -0.15 && R.done >= plannedSoFar * 0.8) tip = 'Tartı bu hafta yerinde saydı; önümüzdeki hafta her güne 20-30 dakika tempolu yürüyüş ekle ve porsiyonları tartarak hazırla.';
     else if (avgP != null && logged >= 3 && avgP < t.protein * 0.75) tip = 'Proteinin hedefin altında kaldı (ortalama ' + Math.round(avgP) + ' g); önümüzdeki hafta her öğüne yumurta, yoğurt, tavuk ya da bakliyat ekle.';
+    else if (R.stepsAvg != null && R.stepsAvg < R.stepGoal * 0.6) tip = 'Günlük adım ortalaman ' + R.stepsAvg.toLocaleString('tr-TR') + '; önümüzdeki hafta her gün 15 dakikalık iki kısa yürüyüş ekleyerek ' + R.stepGoal.toLocaleString('tr-TR') + ' hedefine yaklaş.';
     else if (R.waterAvg != null && R.waterAvg < t.water * 0.6) tip = 'Su ortalaman ' + f2(R.waterAvg) + ' bardakta kaldı; önümüzdeki hafta her öğünden önce bir bardak iç.';
     else if (logged < 3) tip = 'Yediklerini yalnızca ' + logged + ' gün işaretledin; önümüzdeki hafta her gün işaretlersen kalori ortalamanı ve nerede kaçırdığını görebiliriz.';
     else tip = 'Plan yolunda gidiyor; önümüzdeki hafta aynı düzeni koru, zorlanmadığın harekette bir üst dambıla geç.';
@@ -1748,7 +1749,7 @@ if (typeof module !== 'undefined') module.exports = FOODDB;
       const p = ps[i]; if (!p || typeof p !== 'object' || !p.name || !(p.height > 0)) return null;
       const q = Object.assign({ sex: 'm', birth: 1990, job: 'masa', level: 'baslangic', pace: 'dengeli', wake: '07:00', sleep: '23:30', snacks: 1, walk: 0, eatBack: 0.5, mains: 'koa', calAdj: 0, diff: 0, startDate: L.today() }, p);
       ['weights', 'meas', 'workouts'].forEach(k => { if (!Array.isArray(q[k])) q[k] = []; });
-      ['water', 'eaten', 'walked', 'extra', 'acts', 'swapEx'].forEach(k => { if (!q[k] || typeof q[k] !== 'object') q[k] = {}; });
+      ['water', 'eaten', 'walked', 'extra', 'acts', 'swapEx', 'stepLog'].forEach(k => { if (!q[k] || typeof q[k] !== 'object') q[k] = {}; });
       if (!Array.isArray(q.week) || q.week.length !== 7) q.week = [1, 0, 1, 0, 1, 0, 0].map(on => ({ on: !!on, min: 30 }));
       if (!(q.startWeight > 0)) q.startWeight = q.weights.length ? q.weights[0].kg : 80;
       if (!(q.target > 0)) q.target = q.startWeight;
@@ -1780,6 +1781,13 @@ if (typeof module !== 'undefined') module.exports = FOODDB;
     fr.onerror = () => cb(null); fr.readAsDataURL(file);
   }
   const weightAt = (p, d) => { const w = p.weights.filter(x => x.d <= d); return w.length ? w[w.length - 1].kg : p.startWeight; };
+  const fmtN = n => Math.round(n).toLocaleString('tr-TR');
+  const stepsNative = () => { try { return NATIVE && Android.stepsAvailable && Android.stepsAvailable(); } catch (e) { return false; } };
+  /* Telefonun adım sayarından gelen veriyi, otomatik sayımı açık olan profile işle */
+  window.__steps = j => { try { const o = typeof j === 'string' ? JSON.parse(j) : j; let ch = false;
+    S.profiles.forEach(p => { if (!p || !p.stepsOn) return; p.stepLog = p.stepLog || {}; Object.keys(o.days || {}).forEach(d => { if (d >= (p.stepsFrom || '0') && p.stepLog[d] !== o.days[d]) { p.stepLog[d] = o.days[d]; ch = true; } }); });
+    if (ch) { save(); if (ui.tab === 'bugun' && !ui.form && !ui.sheet && !ui.player) keepScroll(render); } } catch (e) { } };
+  window.__stepsPerm = ok => { const p = P(); if (!p) return; if (!ok) { p.stepsOn = false; save(); render(); openSheet({ type: 'msg', title: 'İzin verilmedi', body: 'Adımları otomatik saymak için "Fiziksel aktivite" iznine ihtiyaç var. Telefon ayarlarından Fit İkili için bu izni açıp tekrar deneyebilir ya da adımını elle girebilirsin.' }); } else render(); };
   function syncRem() {
     try { if (!NATIVE || !Android.setReminders) return; const p = P(), cfg = S.house.rem || {}; Android.setReminders(JSON.stringify(p && (cfg.w || cfg.water || cfg.weigh || cfg.walk) ? L.reminders(p, cfg) : [])); } catch (e) { }
   }
@@ -1899,6 +1907,10 @@ if (typeof module !== 'undefined') module.exports = FOODDB;
     const wt = p.water[td] || 0;
     h += '<div class="card"><div class="row between"><div><div class="eyebrow">Su</div><div class="h2 num">' + String(Math.round(wt * 25) / 100).replace('.', ',') + ' / ' + tr(t.water * 0.25, 1) + ' L</div></div><span class="pill">' + wt + ' / ' + t.water + ' bardak</span></div><div class="water">' +
       Array.from({ length: Math.max(t.water, wt) }, (_, i) => '<button class="' + (i < wt ? 'on' : '') + '" data-a="water" data-v="' + (i + 1) + '" aria-label="' + (i + 1) + '. bardak"></button>').join('') + '</div></div>';
+    { const n = (p.stepLog || {})[td] || 0, goal = p.stepGoal || 8000, nat = stepsNative();
+      h += '<div class="card"><div class="row between"><div class="row"><div class="emo e-k">👟</div><div><div class="eyebrow" style="margin:0">Adım</div><div class="h2 num">' + fmtN(n) + ' <span class="mute" style="font-weight:600;font-size:14px">/ ' + fmtN(goal) + '</span></div></div></div><button class="btn sec2 sm" data-a="stepman">Elle gir</button></div>' +
+        '<div class="bar" style="margin-top:10px;height:8px"><i style="width:' + Math.min(100, n / goal * 100) + '%;background:linear-gradient(90deg,#FFB020,#FF5A3C)"></i></div>' +
+        (nat ? '<div class="row between" style="margin-top:10px"><span class="small mute">' + (p.stepsOn ? 'Telefonun adım sayarından otomatik alınıyor' : 'Telefonun adım sayarından otomatik al') + '</span><button class="tog ' + (p.stepsOn ? 'on' : '') + '" data-a="stepauto" aria-label="Otomatik adım"><i></i></button></div>' : (NATIVE ? '<div class="tiny mute" style="margin-top:8px">Bu telefonda adım sensörü bulunamadı; adımını elle girebilirsin.</div>' : '')) + '</div>'; }
     { const acts = (p.acts || {})[td] || [];
       h += '<div class="card"><div class="row between"><div><div class="eyebrow">Program dışı aktivite</div><div class="h2 num">' + acts.reduce((a, x) => a + x.k, 0) + ' kcal</div></div><button class="btn sec2" data-a="actadd">+ Aktivite</button></div>' +
         acts.map((x, i) => '<div class="row between small" style="padding:8px 0 0;margin-top:8px;border-top:1px solid var(--line)"><span><b>' + esc(x.n) + '</b>' + (x.min ? ' · ' + x.min + ' dk' : '') + '</span><span class="row" style="gap:6px"><span class="num">' + x.k + ' kcal</span><button class="mute" style="padding:4px 6px" data-a="actdel" data-v="' + i + '" aria-label="Sil">✕</button></span></div>').join('') +
@@ -2083,6 +2095,9 @@ if (typeof module !== 'undefined') module.exports = FOODDB;
       title = 'Alışveriş listesi';
       body = '<p class="small mute" style="margin-bottom:6px">' + L.fmtDate(wkk) + ' – ' + L.fmtDate(L.addDays(wkk, 6)) + ' haftası · ' + ps.map(x => esc(x.name)).join(' + ') + ' için toplam</p>' +
         Object.keys(g).sort((a, b) => a.localeCompare(b, 'tr')).map(k => '<div class="sec">' + k + '</div><div class="card flush">' + g[k].map(it => '<div class="meal" style="padding:10px 14px;align-items:center"><button class="chk ' + (ck[it.id] ? 'on' : '') + '" data-a="shopck" data-v="' + it.id + '"></button><div class="grow row between"><span style="' + (ck[it.id] ? 'text-decoration:line-through;color:var(--mute)' : 'font-weight:600') + '">' + esc(it.name) + '</span><span class="small mute">' + L.shopAmount(it.id, it.g) + '</span></div></div>').join('') + '</div>').join('');
+    } else if (s.type === 'steps') {
+      title = 'Bugünkü adım';
+      body = '<div class="f"><label>Adım sayısı</label><input class="inp" id="stn" inputmode="numeric" placeholder="ör. 7500" value="' + (((p.stepLog || {})[L.today()]) || '') + '"></div><div class="f"><label>Günlük hedef</label><div class="seg">' + [6000, 8000, 10000, 12000].map(g => '<button class="' + ((p.stepGoal || 8000) === g ? 'on' : '') + '" data-a="stepgoal" data-v="' + g + '">' + fmtN(g) + '</button>').join('') + '</div></div>' + (p.stepsOn ? '<p class="small mute" style="margin-bottom:12px">Otomatik sayım açık; elle yazdığın değer bir sonraki ölçümde güncellenir.</p>' : '') + '<button class="btn wide" data-a="stepsave">Kaydet</button>';
     } else if (s.type === 'swapex') {
       const cur = EX.get(s.cur), alts = L.alternatives(s.orig).concat(s.cur !== s.orig ? [s.orig] : []).filter((x, i, a) => x !== s.cur && a.indexOf(x) === i && (x === s.orig || s.used.indexOf(x) < 0));
       title = 'Hareketi değiştir';
@@ -2095,7 +2110,7 @@ if (typeof module !== 'undefined') module.exports = FOODDB;
       body = '<div class="row between" style="margin-bottom:12px"><button class="round" style="width:40px;height:40px" data-a="weeknav" data-v="-7">‹</button><div style="text-align:center"><b>' + L.fmtDate(W.mon) + ' – ' + L.fmtDate(W.end) + '</b><div class="tiny mute">' + (cur ? (W.finished ? 'bu hafta' : 'bu hafta, devam ediyor') : 'geçmiş hafta') + '</div></div><button class="round" style="width:40px;height:40px;' + (cur ? 'opacity:.3' : '') + '" data-a="weeknav" data-v="7">›</button></div>' +
         '<div class="stats">' + st(W.change == null ? '–' : (W.change > 0 ? '+' : W.change < 0 ? '−' : '') + tr(Math.abs(W.change)) + ' kg', 'kilo değişimi') + st(W.done + ' / ' + W.plannedAll, 'antrenman') + st(W.doneMin + ' dk', 'antrenman süresi') +
         st(W.avgK == null ? '–' : Math.round(W.avgK), 'ort. kalori · hedef ' + W.target) + st(W.avgP == null ? '–' : Math.round(W.avgP) + ' g', 'ort. protein · hedef ' + W.protein) + st(W.waterAvg == null ? '–' : tr(W.waterAvg, 1), 'ort. su (bardak) · hedef ' + W.waterGoal) +
-        st(W.doneKcal + W.actK, 'yakılan kcal (antrenman + ekstra)') + st(W.weighIns, 'tartı sayısı') + st(W.walkGoal ? W.walked + ' / 7' : (W.logged + ' / 7'), W.walkGoal ? 'yürüyüş günü' : 'kayıtlı gün') + '</div>' +
+        st(W.stepsAvg == null ? (W.doneKcal + W.actK) : fmtN(W.stepsAvg), W.stepsAvg == null ? 'yakılan kcal (antrenman + ekstra)' : 'ort. adım · hedef ' + fmtN(W.stepGoal)) + st(W.weighIns, 'tartı sayısı') + st(W.walkGoal ? W.walked + ' / 7' : (W.logged + ' / 7'), W.walkGoal ? 'yürüyüş günü' : 'kayıtlı gün') + '</div>' +
         '<div class="tip"><b>Önümüzdeki hafta için:</b> ' + esc(W.tip) + '</div>' +
         (W.avgK != null ? '<p class="tiny mute" style="margin-top:10px">Kalori ve protein ortalaması, yediğini işaretlediğin ' + W.logged + ' günden hesaplandı.</p>' : '');
     } else if (s.type === 'photo') {
@@ -2265,6 +2280,10 @@ if (typeof module !== 'undefined') module.exports = FOODDB;
           if (!st.circuit) { if (ex.type === 'time') { if (!st.sec) { st.sec = 30; delete st.reps; } } else { if (!st.reps) { st.reps = 12; delete st.sec; } st.each = !!ex.each; } } });
         ui.sheet = null; renderSheet(); setStep(pl.i); }
       else { const b = ui.back; ui.back = null; openSheet({ type: 'wk', d: b.d, wtype: b.wtype, min: b.min, w: L.workout(p, b.wtype, b.min) }); } },
+    stepman: () => { openSheet({ type: 'steps' }); setTimeout(() => { const i = $('#stn'); i && i.focus(); }, 250); },
+    stepgoal: v => { const p = P(); p.stepGoal = +v; save(); const cur = $('#stn').value; renderSheet(); $('#stn').value = cur; },
+    stepsave: () => { const p = P(), x = numIn($('#stn').value); if (x != null && x >= 0 && x <= 100000) { p.stepLog = p.stepLog || {}; p.stepLog[L.today()] = Math.round(x); } save(); closeSheet(); keepScroll(render); },
+    stepauto: () => { const p = P(); p.stepsOn = !p.stepsOn; if (p.stepsOn) p.stepsFrom = L.today(); save(); keepScroll(render); try { if (p.stepsOn) Android.stepsEnable(); else if (!S.profiles.some(q => q && q.stepsOn)) Android.stepsDisable(); } catch (e) { } },
     week: v => openSheet({ type: 'week', mon: v || L.monday(L.today()) }),
     weeknav: v => { const m = L.addDays(ui.sheet.mon, +v); if (m <= L.monday(L.today())) { ui.sheet.mon = m; renderSheet(); } },
     pose: v => { ui.pose = v; ui.cmpA = ui.cmpB = null; keepScroll(render); },
@@ -2351,6 +2370,7 @@ if (typeof module !== 'undefined') module.exports = FOODDB;
   };
   setInterval(tick, 200);
   render(); requestAnimationFrame(loop);
+  try { if (NATIVE && Android.stepsRead && S.profiles.some(q => q && q.stepsOn)) Android.stepsRead(); } catch (e) { }
   PH.open(() => { if (ui.tab === 'takip' && !ui.form && !ui.sheet) keepScroll(render); });
   syncRem();
   window.addEventListener('resize', () => { drawStills(); drawCharts(); });

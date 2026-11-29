@@ -411,7 +411,7 @@ const LOGIC = (() => {
       if (p.water && p.water[d]) { water += p.water[d]; waterDays++; }
       if (p.walked && p.walked[d]) walked++;
       ((p.acts && p.acts[d]) || []).forEach(x => actK += x.k);
-      if (p.watch && p.watch[d] && p.watch[d].steps) { steps += p.watch[d].steps; stepDays++; }
+      if (p.stepLog && p.stepLog[d] > 0) { steps += p.stepLog[d]; stepDays++; }
     }
     const done = p.workouts.filter(w => w.d >= mon && w.d <= end);
     const inWeek = p.weights.filter(w => w.d >= mon && w.d <= end), before = p.weights.filter(w => w.d < mon);
@@ -420,7 +420,7 @@ const LOGIC = (() => {
     const change = base != null && last != null ? last - base : null;
     const avgK = logged ? kcalSum / logged : null, avgP = logged ? protSum / logged : null;
     const R = { mon, end, plannedAll, plannedSoFar, done: done.length, doneMin: done.reduce((a, w) => a + w.min, 0), doneKcal: done.reduce((a, w) => a + w.kcal, 0), weighIns: inWeek.length, change, last, avgK, avgP, logged, target: t.kcal, protein: t.protein,
-      waterAvg: waterDays ? water / waterDays : null, waterGoal: t.water, walked, walkGoal: p.walk || 0, actK, stepsAvg: stepDays ? Math.round(steps / stepDays) : null, rate: t.rate, finished: end <= td };
+      waterAvg: waterDays ? water / waterDays : null, waterGoal: t.water, walked, walkGoal: p.walk || 0, actK, stepsAvg: stepDays ? Math.round(steps / stepDays) : null, stepGoal: p.stepGoal || 8000, rate: t.rate, finished: end <= td };
     const f2 = x => x.toFixed(1).replace('.', ',');
     let tip;
     if (!R.weighIns) tip = 'Bu hafta hiç tartılmadın; önümüzdeki hafta en az iki sabah aç karnına tartıl ki gidişatı görebilelim.';
@@ -429,6 +429,7 @@ const LOGIC = (() => {
     else if (change != null && change < -Math.max(1.2, (last || 80) * 0.013)) tip = 'Bu hafta ' + f2(-change) + ' kg ile hızlı gittin; kas kaybetmemek için protein hedefini tuttur ve kaloriyi daha fazla kısma.';
     else if (change != null && change > -0.15 && R.done >= plannedSoFar * 0.8) tip = 'Tartı bu hafta yerinde saydı; önümüzdeki hafta her güne 20-30 dakika tempolu yürüyüş ekle ve porsiyonları tartarak hazırla.';
     else if (avgP != null && logged >= 3 && avgP < t.protein * 0.75) tip = 'Proteinin hedefin altında kaldı (ortalama ' + Math.round(avgP) + ' g); önümüzdeki hafta her öğüne yumurta, yoğurt, tavuk ya da bakliyat ekle.';
+    else if (R.stepsAvg != null && R.stepsAvg < R.stepGoal * 0.6) tip = 'Günlük adım ortalaman ' + R.stepsAvg.toLocaleString('tr-TR') + '; önümüzdeki hafta her gün 15 dakikalık iki kısa yürüyüş ekleyerek ' + R.stepGoal.toLocaleString('tr-TR') + ' hedefine yaklaş.';
     else if (R.waterAvg != null && R.waterAvg < t.water * 0.6) tip = 'Su ortalaman ' + f2(R.waterAvg) + ' bardakta kaldı; önümüzdeki hafta her öğünden önce bir bardak iç.';
     else if (logged < 3) tip = 'Yediklerini yalnızca ' + logged + ' gün işaretledin; önümüzdeki hafta her gün işaretlersen kalori ortalamanı ve nerede kaçırdığını görebiliriz.';
     else tip = 'Plan yolunda gidiyor; önümüzdeki hafta aynı düzeni koru, zorlanmadığın harekette bir üst dambıla geç.';

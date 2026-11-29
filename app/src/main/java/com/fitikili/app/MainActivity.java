@@ -4,6 +4,10 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,7 +25,67 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
-    private static final int PICK_FILE = 41;
+    private static final int PICK_FILE = 41, PERM_STEPS = 78;
+    private SensorEventListener stepListener;
+    private long lastStepPush = 0;
+
+    private boolean stepPermission() {
+        return Build.VERSION.SDK_INT < 29 || checkSelfPermission("android.permission.ACTIVITY_RECOGNITION") == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void pushSteps() {
+        if (web == null) return;
+        web.evaluateJavascript("window.__steps&&window.__steps(" + StepTracker.json(this) + ")", null);
+    }
+
+    /** Uygulama açıkken adım sensörünü dinler; kapalıyken sensör saymaya devam eder, açılınca toplam okunur. */
+    private void startSteps() {
+        try {
+            if (stepListener != null || !StepTracker.enabled(this) || !stepPermission()) return;
+            SensorManager sm = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+            Sensor s = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+            if (s == null) return;
+            stepListener = new SensorEventListener() {
+                public void onSensorChanged(SensorEvent e) {
+                    StepTracker.update(MainActivity.this, (long) e.values[0]);
+                    long now = System.currentTimeMillis();
+                    if (now - lastStepPush > 4000) { lastStepPush = now; pushSteps(); }
+                }
+                public void onAccuracyChanged(Sensor sensor, int a) { }
+            };
+            sm.registerListener(stepListener, s, SensorManager.SENSOR_DELAY_NORMAL);
+        } catch (Exception e) { }
+    }
+
+    private void stopSteps() {
+        try {
+            if (stepListener == null) return;
+            ((SensorManager) getSystemService(Context.SENSOR_SERVICE)).unregisterListener(stepListener);
+            stepListener = null;
+        } catch (Exception e) { }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        lastStepPush = 0;
+        startSteps();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        stopSteps();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code != PERM_STEPS) return;
+        boolean ok = res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (ok) { StepTracker.scheduleNightly(this); startSteps(); } else StepTracker.setEnabled(this, false);
+        if (web != null) web.evaluateJavascript("window.__stepsPerm&&window.__stepsPerm(" + ok + ")", null);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -116,6 +180,44 @@ public class MainActivity extends Activity {
                 if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
                 else v.vibrate(ms);
             } catch (Exception e) { }
+        }
+
+        @JavascriptInterface
+        public boolean stepsAvailable() {
+            return StepTracker.available(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public void stepsEnable() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        StepTracker.setEnabled(MainActivity.this, true);
+                        if (stepPermission()) startSteps();
+                        else requestPermissions(new String[]{"android.permission.ACTIVITY_RECOGNITION"}, PERM_STEPS);
+                    } catch (Exception e) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stepsDisable() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    StepTracker.setEnabled(MainActivity.this, false);
+                    stopSteps();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stepsRead() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    pushSteps();
+                    startSteps();
+                }
+            });
         }
 
         @JavascriptInterface
