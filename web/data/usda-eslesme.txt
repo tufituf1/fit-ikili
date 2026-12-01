@@ -1,0 +1,504 @@
+#Tahıl, ekmek, makarna
+Pirinç patlağı (sade)|#19816|adet|9
+Pirinç patlağı (mısırlı)|rice cakes brown rice corn|adet|9
+Pirinç patlağı (çok tahıllı)|rice cakes brown rice multigrain !unsalted|adet|9
+Pirinç patlağı (karabuğdaylı)|rice cakes brown rice buckwheat !unsalted|adet|9
+Pirinç patlağı (susamlı)|rice cakes brown rice sesame !unsalted|adet|9
+Mısır patlağı|snacks corn cakes !very|adet|9
+Beyaz pirinç (haşlanmış)|rice white long-grain regular enriched cooked !salt|porsiyon|160
+Beyaz pirinç (çiğ)|rice white long-grain regular raw enriched|yemek kaşığı|15
+Esmer pirinç (haşlanmış)|rice brown long-grain cooked|porsiyon|160
+Esmer pirinç (çiğ)|rice brown long-grain raw|yemek kaşığı|15
+Yabani pirinç (pişmiş)|wild rice cooked|porsiyon|160
+Bulgur (haşlanmış)|bulgur cooked|porsiyon|180
+Bulgur (çiğ)|bulgur dry|yemek kaşığı|15
+Kuskus (pişmiş)|couscous cooked|porsiyon|160
+Kinoa (pişmiş)|quinoa cooked|porsiyon|150
+Kinoa (çiğ)|quinoa uncooked|yemek kaşığı|12
+Karabuğday (pişmiş)|buckwheat groats roasted cooked|porsiyon|150
+Darı (pişmiş)|millet cooked|porsiyon|150
+Arpa (pişmiş)|barley pearled cooked|porsiyon|150
+Yulaf ezmesi (kuru)|cereals oats regular and quick not fortified dry|yemek kaşığı|10
+Yulaf lapası (suyla pişmiş)|cereals oats regular and quick unenriched cooked with water without salt|kase|230
+Yulaf kepeği|oat bran raw|yemek kaşığı|6
+Buğday kepeği|wheat bran crude|yemek kaşığı|4
+Buğday ruşeymi|wheat germ crude|yemek kaşığı|7
+Makarna (haşlanmış)|pasta cooked enriched without added salt|porsiyon|200
+Makarna (çiğ)|pasta dry enriched|porsiyon|80
+Tam buğday makarna (haşlanmış)|pasta whole-wheat cooked|porsiyon|200
+Yumurtalı erişte (haşlanmış)|noodles egg cooked enriched !with|porsiyon|160
+Pirinç eriştesi (pişmiş)|rice noodles cooked|porsiyon|175
+Buğday unu (beyaz)|wheat flour white all-purpose enriched bleached|yemek kaşığı|8
+Tam buğday unu|wheat flour whole-grain !soft|yemek kaşığı|8
+Mısır unu|corn flour whole-grain yellow|yemek kaşığı|7
+Pirinç unu|rice flour white unenriched|yemek kaşığı|10
+Mısır nişastası|cornstarch|yemek kaşığı|8
+İrmik|semolina enriched|yemek kaşığı|10
+Galeta unu|bread crumbs dry grated plain|yemek kaşığı|7
+Beyaz ekmek|bread white commercially prepared (includes soft bread crumbs)|dilim|30
+Tam buğday ekmeği|bread whole-wheat commercially prepared !toasted|dilim|30
+Çavdar ekmeği|bread rye !toasted !reduced|dilim|30
+Çok tahıllı ekmek|bread multi-grain (includes whole-grain) !toasted|dilim|30
+Yulaflı ekmek|bread oatmeal !toasted !reduced|dilim|30
+Kepekli ekmek|bread wheat bran|dilim|30
+Pide ekmeği, pita (beyaz)|#18041|adet|60
+Pita (tam buğday)|#18042|adet|64
+Baget, Fransız ekmeği|bread french or vienna (includes sourdough)|dilim|30
+İtalyan ekmeği|bread italian|dilim|30
+Un tortilla (lavaş benzeri)|tortillas ready-to-bake or -fry flour refrigerated|adet|45
+Mısır tortilla|tortillas ready-to-bake or -fry corn !without|adet|26
+Hamburger, sandviç ekmeği|rolls hamburger or hotdog plain|adet|45
+Bagel (sade)|bagels plain enriched with calcium propionate (includes onion poppy sesame)|adet|100
+Kruvasan (tereyağlı)|croissants butter|adet|57
+İngiliz muffin|english muffins plain enriched with ca prop (includes sourdough)|adet|57
+Tuzlu kraker|crackers saltines (includes oyster soda soup)|adet|3
+Tam buğday kraker|crackers whole-wheat !low !reduced|adet|4
+Melba, galeta|crackers melba toast plain !without|adet|5
+Peksimet|crackers rusk toast|adet|10
+Çavdar gevreği (wasa tipi)|crackers rye wafers plain|adet|11
+Waffle (sade)|waffles plain frozen ready-to-heat !toasted !microwave|adet|35
+Pankek|pancakes plain prepared from recipe|adet|38
+Mısır gevreği (corn flakes)|#08020|kase|30
+Müsli (hazır, meyveli)|#08286|kase|45
+Granola|cereals granola homemade|yemek kaşığı|12
+Buğday patlağı|cereals ready-to-eat wheat puffed fortified|kase|15
+Pirinç patlağı gevreği|cereals ready-to-eat rice puffed fortified|kase|15
+Kepekli gevrek (all bran)|kellogg's all-bran original|kase|30
+Patlamış mısır (yağsız)|snacks popcorn air-popped !white|kase|8
+Patlamış mısır (yağda)|snacks popcorn oil-popped microwave regular flavor|kase|11
+#Bakliyat
+Kırmızı mercimek (kuru)|#16144|yemek kaşığı|12
+Mercimek (kuru)|#16069|yemek kaşığı|12
+Yeşil mercimek (haşlanmış)|#16070|porsiyon|200
+Nohut (haşlanmış)|chickpeas (garbanzo beans bengal gram) mature seeds cooked boiled without salt|porsiyon|160
+Nohut (kuru)|chickpeas (garbanzo beans bengal gram) mature seeds raw|yemek kaşığı|12
+Nohut (konserve)|chickpeas (garbanzo beans bengal gram) mature seeds canned drained solids|porsiyon|130
+Kuru fasulye (haşlanmış)|beans white mature seeds cooked boiled without salt !small|porsiyon|180
+Kuru fasulye (kuru)|beans white mature seeds raw !small|yemek kaşığı|13
+Barbunya (haşlanmış)|beans cranberry (roman) mature seeds cooked boiled without salt|porsiyon|180
+Kırmızı barbunya, meksika fasulyesi (haşlanmış)|beans kidney red mature seeds cooked boiled without salt|porsiyon|180
+Siyah fasulye (haşlanmış)|beans black mature seeds cooked boiled without salt|porsiyon|170
+Börülce (haşlanmış)|cowpeas common (blackeyes crowder southern) mature seeds cooked boiled without salt|porsiyon|170
+Bakla (haşlanmış)|broadbeans (fava beans) mature seeds cooked boiled without salt|porsiyon|170
+Maş fasulyesi (haşlanmış)|mung beans mature seeds cooked boiled without salt|porsiyon|200
+Soya fasulyesi (haşlanmış)|soybeans mature cooked boiled without salt|porsiyon|170
+Edamame|edamame frozen prepared|porsiyon|155
+Tofu (sert)|tofu raw firm prepared with calcium sulfate|porsiyon|100
+Humus|#16158|yemek kaşığı|15
+Falafel|#16138|adet|17
+Fıstık ezmesi|peanut butter smooth style with salt !reduced !vitamin|tatlı kaşığı|8
+#Et
+Dana kıyma, %10 yağlı (çiğ)|beef ground 90% lean meat / 10% fat raw|porsiyon|100
+Dana kıyma, %10 yağlı (tavada pişmiş)|beef ground 90% lean meat / 10% fat patty cooked pan-broiled|porsiyon|100
+Dana kıyma, %20 yağlı (çiğ)|beef ground 80% lean meat / 20% fat raw|porsiyon|100
+Dana kıyma, %20 yağlı (tavada pişmiş)|beef ground 80% lean meat / 20% fat patty cooked pan-broiled|porsiyon|100
+Dana bonfile (ızgara)|beef tenderloin steak separable lean only trimmed to 1/8" fat all grades cooked broiled|porsiyon|150
+Dana antrikot (ızgara)|beef rib eye steak boneless lip-on separable lean only trimmed to 1/8" fat all grades cooked grilled|porsiyon|150
+Dana biftek, sirloin (ızgara)|beef top sirloin steak separable lean only trimmed to 1/8" fat all grades cooked broiled|porsiyon|150
+Dana haşlama, tencere eti|beef chuck arm pot roast separable lean only trimmed to 1/8" fat all grades cooked braised|porsiyon|120
+Dana kuşbaşı, but (tencerede pişmiş)|#13436|porsiyon|120
+Dana ciğer (tavada)|beef variety meats and by-products liver cooked pan-fried|porsiyon|100
+Dana dil (haşlanmış)|beef variety meats and by-products tongue cooked simmered|porsiyon|100
+Dana işkembe (pişmiş)|beef variety meats and by-products tripe cooked simmered|porsiyon|100
+Dana böbrek (pişmiş)|beef variety meats and by-products kidneys cooked simmered|porsiyon|100
+Kuru et (jerky)|snacks beef jerky chopped and formed|porsiyon|30
+Kuzu pirzola (ızgara)|lamb domestic loin separable lean only trimmed to 1/4" fat choice cooked broiled|adet|45
+Kuzu but (fırın)|lamb domestic leg whole (shank and sirloin) separable lean only trimmed to 1/4" fat choice cooked roasted|porsiyon|120
+Kuzu kol (fırın)|lamb domestic shoulder whole (arm and blade) separable lean only trimmed to 1/4" fat choice cooked roasted|porsiyon|120
+Kuzu incik (haşlama)|lamb domestic foreshank separable lean only trimmed to 1/4" fat choice cooked braised|porsiyon|120
+Kuzu kıyma (pişmiş)|lamb ground cooked broiled|porsiyon|100
+Kuzu ciğer (tavada)|lamb variety meats and by-products liver cooked pan-fried|porsiyon|100
+Dana salam|salami cooked beef !pork|dilim|15
+Dana sosis|frankfurter beef unheated|adet|45
+Hindi jambon|turkey ham sliced extra lean prepackaged or deli-sliced|dilim|15
+Hindi göğüs füme (dilim)|turkey breast sliced prepackaged|dilim|15
+Pastrami (yağsız dana)|pastrami beef 98% fat-free|dilim|10
+#Tavuk ve hindi
+Tavuk göğsü (çiğ)|#05062|porsiyon|150
+Tavuk göğsü (ızgara, fırın)|#05064|porsiyon|150
+Tavuk göğsü, derili (fırın)|chicken broilers or fryers breast meat and skin cooked roasted|porsiyon|150
+Tavuk göğsü (haşlanmış)|chicken broilers or fryers breast meat only cooked stewed|porsiyon|150
+Tavuk but, derisiz (fırın)|chicken broilers or fryers thigh meat only cooked roasted|adet|90
+Tavuk but, derili (fırın)|chicken broilers or fryers thigh meat and skin cooked roasted|adet|110
+Tavuk baget, derisiz (fırın)|chicken broilers or fryers drumstick meat only cooked roasted|adet|60
+Tavuk baget, derili (fırın)|chicken broilers or fryers drumstick meat and skin cooked roasted|adet|75
+Tavuk kanat, derili (fırın)|chicken broilers or fryers wing meat and skin cooked roasted|adet|35
+Tavuk kanat (unlu kızartma)|chicken broilers or fryers wing meat and skin cooked fried flour|adet|32
+Tavuk göğsü (unlu kızartma)|chicken broilers or fryers breast meat and skin cooked fried flour|porsiyon|100
+Tavuk ciğeri (tavada)|chicken liver all classes cooked pan-fried|porsiyon|100
+Tavuk taşlık (haşlanmış)|chicken gizzard all classes cooked simmered|porsiyon|100
+Tavuk yürek (haşlanmış)|chicken heart all classes cooked simmered|porsiyon|100
+Tavuk kıyma (pişmiş)|chicken ground crumbles cooked pan-browned|porsiyon|100
+Hindi göğsü (fırın)|#05711|porsiyon|150
+Hindi but eti (fırın)|#05188|porsiyon|120
+Hindi kıyma (pişmiş)|turkey ground cooked !fat !93|porsiyon|100
+Ördek (fırın, derisiz)|duck domesticated meat only cooked roasted|porsiyon|120
+Bıldırcın (pişmiş)|quail cooked total edible|adet|75
+Tavşan (pişmiş)|game meat rabbit domesticated composite of cuts cooked roasted|porsiyon|120
+#Balık ve deniz ürünleri
+Somon, çiftlik (pişmiş)|fish salmon atlantic farmed cooked dry heat|porsiyon|150
+Somon, çiftlik (çiğ)|fish salmon atlantic farmed raw|porsiyon|150
+Somon füme|fish salmon chinook smoked !lox|dilim|20
+Levrek (pişmiş)|fish sea bass mixed species cooked dry heat|porsiyon|150
+Alabalık, çiftlik (pişmiş)|fish trout rainbow farmed cooked dry heat|porsiyon|150
+Hamsi (çiğ)|fish anchovy european raw|porsiyon|150
+Hamsi, ançüez (yağda konserve)|fish anchovy european canned in oil drained solids|adet|4
+Sardalya (yağda konserve)|fish sardine atlantic canned in oil drained solids with bone|kutu|90
+Uskumru (pişmiş)|fish mackerel atlantic cooked dry heat|porsiyon|150
+Uskumru, Pasifik ve istavrit türleri (pişmiş)|fish mackerel pacific and jack mixed species cooked dry heat|porsiyon|150
+Ton balığı (taze, pişmiş)|fish tuna yellowfin fresh cooked dry heat|porsiyon|150
+Ton balığı (suda konserve)|fish tuna light canned in water drained solids|kutu|80
+Ton balığı (yağda konserve)|fish tuna light canned in oil drained solids|kutu|80
+Mezgit (pişmiş)|fish whiting mixed species cooked dry heat|porsiyon|150
+Morina (pişmiş)|fish cod atlantic cooked dry heat|porsiyon|150
+Dil balığı, pisi (pişmiş)|fish flatfish (flounder and sole species) cooked dry heat|porsiyon|150
+Lüfer (pişmiş)|fish bluefish cooked dry heat|porsiyon|150
+Kefal (pişmiş)|fish mullet striped cooked dry heat|porsiyon|150
+Sazan (pişmiş)|fish carp cooked dry heat|porsiyon|150
+Kalkan (pişmiş)|fish turbot european cooked dry heat|porsiyon|150
+Kılıç balığı (pişmiş)|fish swordfish cooked dry heat|porsiyon|150
+Tilapia (pişmiş)|fish tilapia cooked dry heat|porsiyon|150
+Yayın balığı (pişmiş)|fish catfish channel farmed cooked dry heat|porsiyon|150
+Ringa (pişmiş)|fish herring atlantic cooked dry heat|porsiyon|150
+Karides (pişmiş)|crustaceans shrimp cooked !imitation|porsiyon|120
+Kalamar (kızartma)|mollusks squid mixed species cooked fried|porsiyon|150
+Midye (pişmiş)|mollusks mussel blue cooked moist heat|porsiyon|100
+Ahtapot (pişmiş)|mollusks octopus common cooked moist heat|porsiyon|100
+Yengeç (pişmiş)|crustaceans crab blue cooked moist heat|porsiyon|100
+Istakoz (pişmiş)|crustaceans lobster northern cooked moist heat|porsiyon|120
+İstiridye (çiğ)|mollusks oyster eastern wild raw|adet|14
+Balık kroket (dondurulmuş, pişmiş)|fish fish sticks frozen prepared|adet|28
+Havyar|fish caviar black and red granular|tatlı kaşığı|8
+#Süt ürünleri ve yumurta
+Süt (tam yağlı)|milk whole 3.25% milkfat with added vitamin d|su bardağı|200
+Süt (yarım yağlı, %2)|milk reduced fat fluid 2% milkfat with added vitamin a and vitamin d|su bardağı|200
+Süt (az yağlı, %1)|milk lowfat fluid 1% milkfat with added vitamin a and vitamin d|su bardağı|200
+Süt (yağsız)|milk nonfat fluid with added vitamin a and vitamin d (fat free or skim)|su bardağı|200
+Keçi sütü|milk goat fluid with added vitamin d|su bardağı|200
+Koyun sütü|milk sheep fluid|su bardağı|200
+Çikolatalı süt|milk chocolate fluid commercial whole with added vitamin a and vitamin d|kutu|200
+Süt tozu (tam yağlı)|milk dry whole with added vitamin d|yemek kaşığı|8
+Yoğurt (tam yağlı)|yogurt plain whole milk 8 grams protein per 8 ounce|kase|200
+Yoğurt (az yağlı)|yogurt plain low fat 12 grams protein per 8 ounce|kase|200
+Yoğurt (yağsız)|yogurt plain skim milk 13 grams protein per 8 ounce|kase|200
+Süzme yoğurt (tam yağlı)|#01293|yemek kaşığı|30
+Süzme yoğurt (az yağlı)|#01287|yemek kaşığı|30
+Süzme yoğurt (yağsız)|#01256|yemek kaşığı|30
+Meyveli yoğurt (az yağlı)|yogurt fruit low fat 10 grams protein per 8 ounce|kutu|125
+Kefir (az yağlı, sade)|#01289|bardak|250
+Tereyağı|#01001|tatlı kaşığı|5
+Krema (yağlı)|cream fluid heavy whipping|yemek kaşığı|15
+Krema (yarım yağlı)|cream fluid light (coffee cream or table cream)|yemek kaşığı|15
+Ekşi krema|cream sour cultured|yemek kaşığı|12
+Krem şanti (hazır)|cream whipped cream topping pressurized|yemek kaşığı|4
+Krem peynir|cheese cream !low !fat !spread|yemek kaşığı|15
+Beyaz peynir, feta|cheese feta|dilim|30
+Mozzarella (tam yağlı)|cheese mozzarella whole milk !low|dilim|28
+Mozzarella (yarım yağlı)|cheese mozzarella part skim milk !low|dilim|28
+Cheddar|cheese cheddar !low !reduced !nonfat !sharp|dilim|20
+Parmesan|cheese parmesan hard|yemek kaşığı|5
+Gouda|cheese gouda|dilim|20
+Edam|cheese edam|dilim|20
+Gravyer|cheese gruyere|dilim|20
+Rokfor, mavi peynir|cheese blue|porsiyon|28
+Keçi peyniri (yumuşak)|cheese goat soft type|porsiyon|28
+Ricotta (yarım yağlı)|cheese ricotta part skim milk|yemek kaşığı|15
+Cottage, lor benzeri (%2 yağlı)|cheese cottage lowfat 2% milkfat|porsiyon|100
+Dilim peynir, tost peyniri (işlenmiş)|cheese pasteurized process american fortified with vitamin d|dilim|20
+Dondurma (vanilyalı)|ice creams vanilla !light !rich !fat|top|66
+Dondurma (çikolatalı)|ice creams chocolate !light !rich|top|66
+Dondurma (çilekli)|ice creams strawberry|top|66
+Yumurta (çiğ)|egg whole raw fresh|adet|50
+Yumurta (haşlanmış)|egg whole cooked hard-boiled|adet|50
+Yumurta (yağda, sahanda)|egg whole cooked fried|adet|46
+Omlet (sade)|egg whole cooked omelet|adet (1 yumurtalık)|61
+Çırpılmış yumurta|egg whole cooked scrambled|adet (1 yumurtalık)|61
+Yumurta akı|egg white raw fresh|adet|33
+Yumurta sarısı|egg yolk raw fresh|adet|17
+Bıldırcın yumurtası|egg quail whole fresh raw|adet|9
+#Sebze
+Domates|tomatoes red ripe raw year round average|orta boy|120
+Kurutulmuş domates|tomatoes sun-dried !oil|adet|2
+Domates (konserve)|tomatoes red ripe canned packed in tomato juice !no|porsiyon|120
+Domates salçası|tomato products canned paste without salt added|tatlı kaşığı|10
+Domates püresi, sosu|tomato products canned sauce !with|yemek kaşığı|15
+Salatalık (kabuklu)|cucumber with peel raw|adet|120
+Havuç|carrots raw|adet|70
+Havuç (haşlanmış)|carrots cooked boiled drained without salt|porsiyon|80
+Kuru soğan|onions raw|orta boy|110
+Taze soğan|onions spring or scallions (includes tops and bulb) raw|dal|15
+Sarımsak|garlic raw|diş|3
+Patates (çiğ)|potatoes flesh and skin raw|orta boy|170
+Patates (haşlanmış)|potatoes boiled cooked without skin flesh without salt|orta boy|135
+Patates (fırın, kabuklu)|potatoes baked flesh and skin without salt|orta boy|170
+Patates püresi (sütlü, tereyağlı)|potatoes mashed home-prepared whole milk and butter added|porsiyon|200
+Tatlı patates (fırın)|sweet potato cooked baked in skin flesh without salt|orta boy|115
+Yeşil biber|peppers sweet green raw|adet|40
+Kırmızı biber (kapya)|peppers sweet red raw|adet|100
+Acı biber|peppers hot chili green raw|adet|10
+Patlıcan (çiğ)|eggplant raw|orta boy|250
+Patlıcan (haşlanmış)|eggplant cooked boiled drained without salt|porsiyon|100
+Kabak (çiğ)|squash summer zucchini includes skin raw|orta boy|200
+Kabak (haşlanmış)|squash summer zucchini includes skin cooked boiled drained without salt|porsiyon|180
+Balkabağı (pişmiş)|pumpkin cooked boiled drained without salt|porsiyon|120
+Ispanak (çiğ)|spinach raw|porsiyon|60
+Ispanak (haşlanmış)|spinach cooked boiled drained without salt|porsiyon|180
+Marul (kıvırcık, yeşil yaprak)|lettuce green leaf raw|porsiyon|50
+Marul (göbek, iceberg)|lettuce iceberg (includes crisphead types) raw|porsiyon|70
+Marul (romaine)|lettuce cos or romaine raw|porsiyon|50
+Roka|arugula raw|porsiyon|20
+Maydanoz|parsley fresh|yemek kaşığı|4
+Dereotu|dill weed fresh|yemek kaşığı|1
+Nane (taze)|spearmint fresh|yemek kaşığı|6
+Fesleğen (taze)|basil fresh|yemek kaşığı|3
+Beyaz lahana|cabbage raw !red !savoy !chinese|porsiyon|90
+Kırmızı lahana|cabbage red raw|porsiyon|90
+Karnabahar (çiğ)|cauliflower raw !green|porsiyon|100
+Karnabahar (haşlanmış)|cauliflower cooked boiled drained without salt !green|porsiyon|120
+Brokoli (çiğ)|broccoli raw !chinese !leaves !stalks !flower|porsiyon|90
+Brokoli (haşlanmış)|broccoli cooked boiled drained without salt !chinese !flower|porsiyon|150
+Brüksel lahanası (haşlanmış)|brussels sprouts cooked boiled drained without salt|porsiyon|150
+Kereviz sapı|celery raw|sap|40
+Kereviz (kök)|celeriac raw|porsiyon|100
+Pırasa (çiğ)|leeks (bulb and lower leaf-portion) raw|adet|90
+Pırasa (haşlanmış)|leeks (bulb and lower leaf-portion) cooked boiled drained without salt|porsiyon|120
+Turp|radishes raw !oriental !white|adet|5
+Pancar (haşlanmış)|beets cooked boiled drained|porsiyon|85
+Bamya (haşlanmış)|okra cooked boiled drained without salt|porsiyon|80
+Taze fasulye (çiğ)|beans snap green raw|porsiyon|100
+Taze fasulye (haşlanmış)|beans snap green cooked boiled drained without salt|porsiyon|125
+Bezelye (haşlanmış)|peas green cooked boiled drained without salt|porsiyon|80
+Bezelye (konserve)|peas green (includes baby and lesuer types) canned drained solids unprepared|yemek kaşığı|15
+Mısır (haşlanmış)|corn sweet yellow cooked boiled drained without salt|koçan|100
+Mısır (konserve)|corn sweet yellow canned whole kernel drained solids|yemek kaşığı|15
+Mantar (çiğ)|mushrooms white raw|porsiyon|70
+Mantar (soteleme)|mushrooms white stir-fried|porsiyon|100
+Enginar (haşlanmış)|artichokes (globe or french) cooked boiled drained without salt|adet|120
+Kuşkonmaz (haşlanmış)|asparagus cooked boiled drained|porsiyon|90
+Semizotu|purslane raw|porsiyon|45
+Pazı (haşlanmış)|chard swiss cooked boiled drained without salt|porsiyon|175
+Kara lahana (haşlanmış)|kale cooked boiled drained without salt|porsiyon|130
+Şalgam (haşlanmış)|turnips cooked boiled drained without salt|porsiyon|150
+Zencefil (taze)|ginger root raw|tatlı kaşığı|2
+Avokado|avocados raw all commercial varieties|yarım|100
+Siyah zeytin|olives ripe canned (small-extra large)|adet|4
+Yeşil zeytin|olives pickled canned or bottled green|adet|3
+Salatalık turşusu|pickles cucumber sour !low|adet|35
+Lahana turşusu|sauerkraut canned solids and liquids|porsiyon|70
+#Meyve
+Elma|apples raw with skin|orta boy|180
+Armut|pears raw !asian !bartlett !bosc !red !green|orta boy|180
+Muz|bananas raw|orta boy|118
+Portakal|oranges raw all commercial varieties|orta boy|130
+Mandalina|tangerines (mandarin oranges) raw|adet|88
+Greyfurt|grapefruit raw pink and red all areas|yarım|125
+Limon|lemons raw without peel|adet|58
+Çilek|strawberries raw|adet|12
+Kiraz|cherries sweet raw|adet|8
+Vişne|cherries sour red raw|adet|8
+Üzüm|grapes red or green (european type such as thompson seedless) raw|küçük salkım|100
+Karpuz|watermelon raw|dilim|280
+Kavun|melons cantaloupe raw|dilim|160
+Kavun (bal kavunu)|melons honeydew raw|dilim|160
+Şeftali|peaches yellow raw|orta boy|150
+Nektarin|nectarines raw|orta boy|140
+Kayısı|apricots raw|adet|35
+Erik|plums raw|adet|66
+İncir (taze)|figs raw|adet|50
+Nar|pomegranates raw|yarım|140
+Kivi|kiwifruit green raw|adet|70
+Ananas|pineapple raw all varieties|dilim|85
+Mango|mangos raw|yarım|165
+Papaya|papayas raw|porsiyon|145
+Ayva|quinces raw|orta boy|92
+Dut|mulberries raw|avuç|70
+Böğürtlen|blackberries raw|avuç|70
+Ahududu|raspberries raw|avuç|60
+Yaban mersini|blueberries raw|avuç|70
+Kızılcık, cranberry (taze)|cranberries raw|avuç|50
+Trabzon hurması|persimmons japanese raw|adet|168
+Yenidünya (malta eriği)|loquats raw|adet|16
+Hindistancevizi (taze)|nuts coconut meat raw|parça|45
+Hurma (kuru)|dates deglet noor|adet|7
+Hurma (medjool)|dates medjool|adet|24
+Kuru kayısı|apricots dried sulfured uncooked|adet|8
+Kuru incir|figs dried uncooked|adet|8
+Kuru üzüm|raisins seedless|yemek kaşığı|9
+Kuru erik|plums dried (prunes) uncooked|adet|9.5
+Kuru elma|apples dried sulfured uncooked|avuç|20
+Kuru kızılcık (şekerli)|cranberries dried sweetened|yemek kaşığı|8
+Kestane (közde)|nuts chestnuts european roasted|adet|8.4
+#Kuruyemiş ve tohum
+Ceviz|nuts walnuts english|tam adet|8
+Badem (çiğ)|nuts almonds|adet|1.2
+Badem (kavrulmuş, tuzlu)|nuts almonds dry roasted with salt added|adet|1.2
+Fındık|nuts hazelnuts or filberts|adet|1.4
+Fındık (kavrulmuş)|nuts hazelnuts or filberts dry roasted without salt added|adet|1.4
+Antep fıstığı (çiğ)|nuts pistachio nuts raw|avuç (içi)|25
+Antep fıstığı (kavrulmuş, tuzlu)|nuts pistachio nuts dry roasted with salt added|avuç (içi)|25
+Yer fıstığı (çiğ)|peanuts all types raw|avuç|30
+Yer fıstığı (kavrulmuş, tuzlu)|peanuts all types dry-roasted with salt|avuç|30
+Kaju (çiğ)|nuts cashew nuts raw|adet|1.6
+Kaju (kavrulmuş, tuzlu)|nuts cashew nuts dry roasted with salt added|adet|1.6
+Ay çekirdeği içi (çiğ)|seeds sunflower seed kernels dried|avuç|25
+Ay çekirdeği içi (kavrulmuş, tuzlu)|seeds sunflower seed kernels dry roasted with salt added|avuç|25
+Kabak çekirdeği içi (çiğ)|seeds pumpkin and squash seed kernels dried|avuç|25
+Kabak çekirdeği içi (kavrulmuş, tuzlu)|seeds pumpkin and squash seed kernels roasted with salt added|avuç|25
+Kabak çekirdeği, kabuklu (kavrulmuş, tuzlu)|seeds pumpkin and squash seeds whole roasted with salt added|avuç|30
+Çam fıstığı|nuts pine nuts dried|yemek kaşığı|8.6
+Pekan cevizi|nuts pecans|adet (yarım)|1.5
+Macadamia|nuts macadamia nuts raw|adet|2.6
+Brezilya cevizi|nuts brazilnuts dried unblanched|adet|5
+Karışık kuruyemiş (tuzlu)|nuts mixed nuts dry roasted with peanuts with salt added|avuç|30
+Susam|seeds sesame seeds whole dried|tatlı kaşığı|3
+Chia tohumu|seeds chia seeds dried|tatlı kaşığı|5
+Keten tohumu|seeds flaxseed|tatlı kaşığı|3.5
+Haşhaş tohumu|spices poppy seed|tatlı kaşığı|3
+Hindistancevizi (kuru, şekersiz)|nuts coconut meat dried (desiccated) not sweetened|yemek kaşığı|5
+Badem ezmesi|nuts almond butter plain without salt added|tatlı kaşığı|8
+Tahin|#12166|tatlı kaşığı|7
+Fındıklı kakaolu krema|chocolate-flavored hazelnut spread|tatlı kaşığı|10
+#Yağ, sos, tatlandırıcı
+Zeytinyağı|oil olive salad or cooking|tatlı kaşığı|4.5
+Ayçiçek yağı|oil sunflower linoleic (approx. 65%)|tatlı kaşığı|4.5
+Mısırözü yağı|oil corn industrial and retail all purpose salad or cooking|tatlı kaşığı|4.5
+Kanola yağı|oil canola|tatlı kaşığı|4.5
+Hindistancevizi yağı|oil coconut|tatlı kaşığı|4.5
+Susam yağı|oil sesame salad or cooking|tatlı kaşığı|4.5
+Margarin|margarine regular 80% fat composite stick with salt !added|tatlı kaşığı|5
+Mayonez|salad dressing mayonnaise regular|yemek kaşığı|14
+Mayonez (light)|salad dressing mayonnaise light|yemek kaşığı|15
+Ketçap|catsup !low|yemek kaşığı|17
+Hardal|mustard prepared yellow|tatlı kaşığı|5
+Soya sosu|soy sauce made from soy and wheat (shoyu) !low|yemek kaşığı|16
+Barbekü sos|sauce barbecue !sweet|yemek kaşığı|17
+Acı sos|sauce hot chile sriracha|tatlı kaşığı|6.5
+Salsa sos|sauce salsa ready-to-serve|yemek kaşığı|16
+Ranch sos|salad dressing ranch dressing regular|yemek kaşığı|15
+Sezar sos|salad dressing caesar dressing regular|yemek kaşığı|15
+Bin ada sos|salad dressing thousand island commercial regular|yemek kaşığı|16
+Pesto sos|sauce pesto ready-to-serve refrigerated|yemek kaşığı|16
+Makarna sosu (domatesli, hazır)|sauce pasta spaghetti/marinara ready-to-serve !low|porsiyon|125
+Elma sirkesi|vinegar cider|yemek kaşığı|15
+Balzamik sirke|vinegar balsamic|yemek kaşığı|16
+Bal|honey|tatlı kaşığı|7
+Reçel|jams and preserves !apricot !dietetic|tatlı kaşığı|7
+Melas|molasses|tatlı kaşığı|7
+Akçaağaç şurubu|syrups maple|yemek kaşığı|20
+Çikolata sosu|syrups chocolate fudge-type|yemek kaşığı|19
+Toz şeker|sugars granulated|küp, tatlı kaşığı|4
+Esmer şeker|sugars brown|tatlı kaşığı|4.6
+Pudra şekeri|sugars powdered|yemek kaşığı|8
+Kakao (şekersiz toz)|cocoa dry powder unsweetened !processed !hershey|yemek kaşığı|5
+#İçecek
+Kola|beverages carbonated cola regular|kutu|330
+Kola (şekersiz)|beverages carbonated cola low calorie with aspartame contains caffeine|kutu|330
+Gazoz (limonlu)|beverages carbonated lemon-lime soda no caffeine|kutu|330
+Portakallı gazlı içecek|beverages carbonated orange|kutu|330
+Tonik|beverages carbonated tonic water|kutu|250
+Sade soda, maden suyu|beverages carbonated club soda|şişe|200
+Portakal suyu (taze sıkılmış)|orange juice raw|bardak|200
+Portakal suyu (hazır)|orange juice chilled includes from concentrate !with|bardak|200
+Elma suyu|apple juice canned or bottled unsweetened without added ascorbic acid|bardak|200
+Üzüm suyu|grape juice canned or bottled unsweetened without added ascorbic acid|bardak|200
+Nar suyu|pomegranate juice bottled|bardak|200
+Domates suyu|tomato juice canned without salt added|bardak|200
+Havuç suyu|carrot juice canned|bardak|200
+Limonata|lemonade frozen concentrate white prepared with water|bardak|250
+Soğuk çay, ice tea (limonlu, hazır)|beverages tea black ready-to-drink lemon sweetened|kutu|330
+Çay (demlenmiş, şekersiz)|beverages tea black brewed prepared with tap water !decaffeinated|bardak|100
+Yeşil çay (demlenmiş)|beverages tea green brewed regular|fincan|200
+Bitki çayı (papatya)|beverages tea herb chamomile brewed|fincan|200
+Kahve (demlenmiş, sade)|beverages coffee brewed prepared with tap water !decaffeinated|fincan|200
+Espresso|beverages coffee brewed espresso restaurant-prepared !decaffeinated|fincan|30
+Hazır kahve (toz)|beverages coffee instant regular powder !half|tatlı kaşığı|2
+Sıcak çikolata (suyla hazırlanmış)|beverages cocoa mix powder prepared with water|bardak|200
+Enerji içeceği|beverages energy drink red bull !sugar|kutu|250
+Enerji içeceği (şekersiz)|beverages energy drink red bull sugar free|kutu|250
+Spor içeceği|beverages gatorade g performance o 2 ready-to-drink|şişe|500
+Soya sütü (şekersiz)|soymilk (all flavors) unsweetened with added calcium vitamins a and d|su bardağı|200
+Badem sütü (şekersiz)|beverages almond milk unsweetened shelf stable|su bardağı|200
+Pirinç sütü|beverages rice milk unsweetened|su bardağı|200
+Hindistancevizi suyu|nuts coconut water (liquid from coconuts)|su bardağı|200
+Hindistancevizi sütü (konserve)|nuts coconut milk canned (liquid expressed from grated meat and water)|yemek kaşığı|15
+Whey protein tozu (izole)|beverages whey protein powder isolate|ölçek|30
+Bira|alcoholic beverage beer regular all|şişe|500
+Bira (light)|alcoholic beverage beer light !bud !higher !low|şişe|500
+Kırmızı şarap|alcoholic beverage wine table red !burgundy !cabernet|kadeh|150
+Beyaz şarap|alcoholic beverage wine table white !riesling !chenin|kadeh|150
+Viski, votka, cin (%40 alkol)|alcoholic beverage distilled all (gin rum vodka whiskey) 80 proof|tek|40
+Likör (kahveli)|alcoholic beverage liqueur coffee 53 proof|tek|40
+#Atıştırmalık ve tatlı
+Patates cipsi (sade, tuzlu)|snacks potato chips plain salted|küçük paket|40
+Patates cipsi (kalıp, kutu cips)|#19410|küçük paket|40
+Mısır cipsi (tortilla, sade)|snacks tortilla chips plain white corn salted|küçük paket|40
+Peynirli mısır çerezi|snacks corn-based extruded puffs or twists cheese-flavor !unenriched|küçük paket|40
+Çubuk kraker (pretzel)|snacks pretzels hard plain salted|avuç|25
+Granola bar (sade, sert)|snacks granola bars hard plain|adet|24
+Granola bar (yumuşak, çikolatalı)|snacks granola bars soft uncoated chocolate chip|adet|28
+Sütlü çikolata|candies milk chocolate !with !coated !sugar|kare|5
+Bitter çikolata (%70-85 kakao)|chocolate dark 70-85% cacao solids|kare|5
+Bitter çikolata (%45-59 kakao)|chocolate dark 45- 59% cacao solids|kare|5
+Beyaz çikolata|candies white chocolate|kare|5
+Bademli sütlü çikolata|candies milk chocolate with almonds|kare|5
+Karamel şekerleme|candies caramels !chocolate|adet|10
+Sert şeker|candies hard !dietetic|adet|6
+Jelibon|candies gumdrops starch jelly pieces|adet|4
+Marshmallow|candies marshmallows|adet|7
+Tahin helvası|candies halavah plain|dilim|40
+Sakız (şekerli)|chewing gum|adet|3
+Tereyağlı bisküvi|cookies butter commercially prepared enriched|adet|5
+Çikolata parçalı kurabiye|cookies chocolate chip commercially prepared regular higher fat enriched|adet|10
+Yulaflı kurabiye|cookies oatmeal commercially prepared regular|adet|18
+Kakaolu kremalı bisküvi|cookies chocolate sandwich with creme filling regular|adet|11
+Vanilyalı gofret bisküvi|cookies vanilla wafers higher fat|adet|6
+Kedidili|cookies ladyfingers with lemon juice and rind|adet|11
+Graham bisküvi|cookies graham crackers plain or honey (includes cinnamon)|adet|7
+Sade kek (pound)|cake pound commercially prepared butter (includes fresh and frozen)|dilim|60
+Pandispanya|cake sponge commercially prepared|dilim|38
+Kremalı pasta (çikolata kaplı)|cake chocolate commercially prepared with chocolate frosting in-store bakery|dilim|64
+Cheesecake|cake cheesecake commercially prepared|dilim|80
+Meyveli kek|cake fruitcake commercially prepared|dilim|43
+Brownie|cookies brownies commercially prepared|adet|56
+Muffin (yaban mersinli)|muffins blueberry commercially prepared (includes mini-muffins)|adet|57
+Donut (şekerli glazürlü)|doughnuts yeast-leavened glazed enriched (includes honey buns)|adet|60
+Donut (sade)|doughnuts cake-type plain (includes unsugared old-fashioned)|adet|47
+Tarçınlı çörek|sweet rolls cinnamon commercially prepared with raisins|adet|60
+Elmalı turta|pie apple commercially prepared enriched flour|dilim|125
+Milföy hamuru (pişmiş)|puff pastry frozen ready-to-bake baked|porsiyon|40
+Yufka, baklavalık (phyllo)|phyllo dough|yaprak|19
+Çikolatalı puding (hazır)|puddings chocolate ready-to-eat !fat|kase|110
+Sütlaç (paketli, hazır)|puddings rice ready-to-eat|kase|113
+Jöle|gelatin desserts dry mix prepared with water|kase|135
+Krem karamel|desserts flan caramel custard prepared from recipe|kase|150
+Sorbe|sherbet orange|top|74
+Dondurma külahı|#18271|adet|4
+#Fast food
+Hamburger (tek köfte, soslu)|fast foods hamburger; single regular patty; with condiments !vegetables|adet|106
+Cheeseburger (tek köfte, soslu)|#21090|adet|127
+Hamburger (büyük, sebzeli)|fast foods hamburger; single large patty; with condiments vegetables and mayonnaise|adet|259
+Çift katlı cheeseburger|fast foods cheeseburger; double regular patty; with condiments !vegetables|adet|155
+Tavuk burger|fast foods chicken fillet sandwich plain with pickles|adet|182
+Balık burger|fast foods fish sandwich with tartar sauce and cheese|adet|183
+Tavuk nugget (fast food)|fast foods chicken breaded and fried boneless pieces plain|adet|16
+Kızarmış tavuk göğsü (fast food)|fast foods fried chicken breast meat and skin and breading|adet|170
+Kızarmış tavuk but (fast food)|fast foods fried chicken thigh meat and skin and breading|adet|140
+Kızarmış tavuk kanat (fast food)|fast foods fried chicken wing meat and skin and breading|adet|60
+Patates kızartması (fast food)|fast foods potato french fried in vegetable oil|orta boy|117
+Soğan halkası (fast food)|fast foods onion rings breaded and fried|porsiyon|117
+Pizza, peynirli (normal hamur)|fast food pizza chain 14" pizza cheese topping regular crust|dilim|107
+Pizza, peynirli (ince hamur)|fast food pizza chain 14" pizza cheese topping thin crust|dilim|83
+Pizza, peynirli (kalın hamur)|fast food pizza chain 14" pizza cheese topping thick crust|dilim|118
+Pizza, sucuklu-pepperoni (normal hamur)|fast food pizza chain 14" pizza pepperoni topping regular crust|dilim|111
+Pizza, etli sebzeli (normal hamur)|fast food pizza chain 14" pizza meat and vegetable topping regular crust|dilim|136
+Sosisli sandviç (sade)|fast foods hotdog plain|adet|98
+Taco (etli, peynirli)|fast foods taco with beef cheese and lettuce hard shell|adet|69
+Burrito (fasulyeli, peynirli)|fast foods burrito with beans and cheese|adet|93
+Nachos (peynirli)|fast foods nachos with cheese|porsiyon|80
+Mozzarella çubukları (kızarmış)|#36012|adet|30
+Lahana salatası (coleslaw)|fast foods coleslaw|porsiyon|100
+Milkshake (vanilyalı)|#14347|bardak|330
+Milkshake (çikolatalı, koyu)|#01110|bardak|330
+Sundae (çikolata soslu)|fast foods sundae hot fudge|adet|158
+Kızarmış meyveli turta|#18319|adet|85
+Soğuk sandviç (hindi, rozbif, jambon)|fast foods submarine sandwich turkey roast beef and ham on white bread with lettuce and tomato|adet (15 cm)|225
