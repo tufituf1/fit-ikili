@@ -161,12 +161,12 @@ const LOGIC = (() => {
     if (w.circuit) {
       for (let r = 0; r < w.rounds; r++) w.blocks.forEach((b, i) => {
         S.push({ kind: 'rest', sec: r === 0 && i === 0 ? 10 : b.rest, next: b.id, orig: b.orig });
-        S.push({ kind: 'work', phase: 'Ana bölüm', id: b.id, orig: b.orig, circuit: 1, sec: b.sec, load: b.load, label: 'Tur ' + (r + 1) + '/' + w.rounds + ' · ' + (i + 1) + '/' + w.blocks.length });
+        S.push({ kind: 'work', phase: 'Ana bölüm', id: b.id, orig: b.orig, circuit: 1, sec: b.sec, load: b.load, label: 'Tur ' + (r + 1) + '/' + w.rounds + ', ' + (i + 1) + '/' + w.blocks.length });
       });
     } else {
       w.blocks.forEach((b, i) => { for (let s = 0; s < b.sets; s++) {
         if (i || s) S.push({ kind: 'rest', sec: b.rest, next: b.id, orig: b.orig }); else S.push({ kind: 'rest', sec: 10, next: b.id, orig: b.orig });
-        S.push({ kind: 'work', phase: 'Ana bölüm', id: b.id, orig: b.orig, sec: b.sec, reps: b.reps, each: b.each, load: b.load, label: 'Hareket ' + (i + 1) + '/' + w.blocks.length + ' · Set ' + (s + 1) + '/' + b.sets });
+        S.push({ kind: 'work', phase: 'Ana bölüm', id: b.id, orig: b.orig, sec: b.sec, reps: b.reps, each: b.each, load: b.load, label: 'Hareket ' + (i + 1) + '/' + w.blocks.length + ', Set ' + (s + 1) + '/' + b.sets });
       } });
     }
     w.cool.forEach((x, i) => { S.push({ kind: 'rest', sec: i ? 5 : 10, next: x.id }); S.push({ kind: 'work', phase: 'Soğuma', id: x.id, sec: x.sec, note: x.note, label: 'Esneme ' + (i + 1) + '/' + w.cool.length }); });
@@ -440,7 +440,7 @@ const LOGIC = (() => {
   function reminders(p, cfg) {
     const out = [], toMin = x => { const a = (x || '07:00').split(':'); return +a[0] * 60 + +a[1]; }, hm = x => ({ h: Math.floor(x / 60) % 24, m: Math.round(x % 60) });
     const w = toMin(p.wake), sl = toMin(p.sleep) <= w ? toMin(p.sleep) + 1440 : toMin(p.sleep);
-    if (cfg.w) { const tm = toMin(cfg.wt || '19:00'), sch = schedule(p); sch.forEach((ty, i) => { if (ty) out.push(Object.assign({ id: 100 + i, dow: i, title: 'Antrenman zamanı, ' + p.name, body: TYPES[ty].title + ' · ' + p.week[i].min + ' dk. Hazırsan başlayalım.' }, hm(tm))); }); }
+    if (cfg.w) { const tm = toMin(cfg.wt || '19:00'), sch = schedule(p); sch.forEach((ty, i) => { if (ty) out.push(Object.assign({ id: 100 + i, dow: i, title: 'Antrenman zamanı, ' + p.name, body: TYPES[ty].title + ', ' + p.week[i].min + ' dk. Hazırsan başlayalım.' }, hm(tm))); }); }
     if (cfg.water) { let k = 0; for (let x = w + 120; x <= sl - 120 && k < 7; x += 120) out.push(Object.assign({ id: 200 + k++, dow: -1, title: 'Su molası', body: 'Bir bardak su iç ve uygulamada işaretle.' }, hm(x))); }
     if (cfg.weigh) [0, 3].forEach(d => out.push(Object.assign({ id: 300 + d, dow: d, title: 'Tartı günü', body: 'Aç karnına tartıl ve kilonu uygulamaya gir.' }, hm(w + 10))));
     if (cfg.walk && p.walk) out.push(Object.assign({ id: 400, dow: -1, title: 'Günlük yürüyüş', body: p.walk + ' dakikalık tempolu yürüyüşünü yaptın mı?' }, hm(toMin(cfg.walkT || '18:00'))));

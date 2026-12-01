@@ -109,7 +109,7 @@ public class ReminderReceiver extends BroadcastReceiver {
             PendingIntent pi = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             b.setSmallIcon(R.drawable.ic_stat).setContentTitle(title).setContentText(body)
                 .setStyle(new Notification.BigTextStyle().bigText(body))
-                .setColor(0xFF6C4DF5).setAutoCancel(true).setContentIntent(pi);
+                .setColor(0xFF0E3B2E).setAutoCancel(true).setContentIntent(pi);
             // su hatırlatmaları tek bildirimde birikir, diğerleri kendi kimliğiyle gösterilir
             nm.notify(id >= 200 && id < 300 ? 200 : id, b.build());
         } catch (Exception e) { }

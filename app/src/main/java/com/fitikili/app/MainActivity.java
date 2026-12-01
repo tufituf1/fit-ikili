@@ -90,14 +90,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(Color.parseColor("#F8F6FC"));
-        getWindow().setNavigationBarColor(Color.parseColor("#FFFFFF"));
+        getWindow().setStatusBarColor(Color.parseColor("#F1F3EE"));
+        getWindow().setNavigationBarColor(Color.parseColor("#0E3B2E"));
         int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-        if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         getWindow().getDecorView().setSystemUiVisibility(flags);
 
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#F8F6FC"));
+        web.setBackgroundColor(Color.parseColor("#F1F3EE"));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);

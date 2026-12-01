@@ -93,15 +93,12 @@ const RIG = (() => {
 
   /* ---- çizim ---- */
   const PAL = {
-    m: { skin: '#F4BC93', skinF: '#D89C74', shirt: '#3D6BFF', shirtF: '#2A4FCB', pants: '#232A4D', pantsF: '#171C36', shoe: '#FF5A3C', shoeF: '#D2432A', hair: '#3B2A20', tights: false },
-    f: { skin: '#F7C6A5', skinF: '#DBA683', shirt: '#FF4D8D', shirtF: '#D4366F', pants: '#4B2FA8', pantsF: '#37207F', shoe: '#12B5A0', shoeF: '#0C8E7D', hair: '#6B3A1E', tights: true }
+    m: { skin: '#F1B892', skinF: '#D29973', shirt: '#0E3B2E', shirtF: '#082920', pants: '#E5412D', pantsF: '#B93021', shoe: '#1A1A1A', shoeF: '#000000', hair: '#2E2118', tights: false },
+    f: { skin: '#F5C4A2', skinF: '#D8A483', shirt: '#E5412D', shirtF: '#B93021', pants: '#0E3B2E', pantsF: '#082920', shoe: '#1A1A1A', shoeF: '#000000', hair: '#5A2F18', tights: true }
   };
-  const SCENE = {
-    alt: ['#FFF3E4', '#FFD2C2', '#F6B49E', '#FFE2A6'], ust: ['#EAF2FF', '#C9DBFF', '#A5BFF6', '#F1E1FF'],
-    core: ['#E6FCF5', '#BDEFE0', '#8FDBC6', '#FFF4BD'], kardiyo: ['#FFF8DC', '#FFDF9E', '#F6C163', '#FFD0C0'],
-    esneme: ['#F5EDFF', '#DBC9FF', '#BBA3F1', '#FFE1EE']
-  };
-  const HL = '#FFE14A', HLS = '#FF8A00';
+  // sahne: düz renkli duvar; zemin bir mezura şeridi
+  const SCENE = { alt: '#F7EEC9', ust: '#DCE8F0', core: '#DCEADF', kardiyo: '#F8DDD5', esneme: '#E7E1F0' };
+  const HL = '#FFD338', HLS = '#0E3B2E';
   const mixP = (a, b, f) => [mix(a[0], b[0], f), mix(a[1], b[1], f)];
   function seg(c, a, b, w, col, halo) {
     if (halo !== false) { c.strokeStyle = 'rgba(255,255,255,0.92)'; c.lineWidth = w + 3.2; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
@@ -123,8 +120,8 @@ const RIG = (() => {
   function dumbbell(c, p, ang, far) {
     c.save(); c.translate(p[0], p[1]); c.rotate(ang * D2R);
     c.fillStyle = 'rgba(255,255,255,0.9)'; rr(c, -15, -9, 30, 18, 4); c.fill();
-    c.fillStyle = far ? '#9AA2BD' : '#C5CBDD'; c.fillRect(-9, -2.2, 18, 4.4);
-    c.fillStyle = far ? '#4C4690' : '#6C4DF5';
+    c.fillStyle = far ? '#8F9A95' : '#B9C2BD'; c.fillRect(-9, -2.2, 18, 4.4);
+    c.fillStyle = far ? '#3D5A50' : '#0E3B2E';
     rr(c, -13.5, -7.5, 6.5, 15, 2.2); c.fill(); rr(c, 7, -7.5, 6.5, 15, 2.2); c.fill();
     c.restore();
   }
@@ -157,7 +154,7 @@ const RIG = (() => {
       if (!pr.band) return;
       const ref = r => Array.isArray(r) ? r : r === 'footN' ? [(J.anN[0] + J.toeN[0]) / 2, FLOOR - 1] : r === 'soleN' ? [(J.anN[0] + J.toeN[0]) / 2, (J.anN[1] + J.toeN[1]) / 2] : J[r];
       for (const b of pr.band) {
-        for (const st of [['rgba(255,255,255,0.9)', 6], ['#19B36B', 3.6]]) { c.strokeStyle = st[0]; c.lineWidth = st[1]; c.beginPath(); b.forEach((r, i) => { const q = ref(r); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.stroke(); }
+        for (const st of [['rgba(255,255,255,0.9)', 6], ['#E5412D', 3.6]]) { c.strokeStyle = st[0]; c.lineWidth = st[1]; c.beginPath(); b.forEach((r, i) => { const q = ref(r); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.stroke(); }
       }
     };
     const ropeArc = (back) => {
@@ -166,7 +163,7 @@ const RIG = (() => {
       if (isBack !== back) return;
       const cx = (J.haN[0] + J.haF[0]) / 2, cy = (J.haN[1] + J.haF[1]) / 2, rx = Math.abs(J.haN[0] - J.haF[0]) / 2 + 4;
       const ry = -Math.cos(th * D2R) * 112;
-      c.strokeStyle = back ? 'rgba(108,77,245,0.45)' : '#6C4DF5'; c.lineWidth = 3; c.beginPath();
+      c.strokeStyle = back ? 'rgba(14,59,46,0.4)' : '#0E3B2E'; c.lineWidth = 3; c.beginPath();
       c.ellipse(cx, cy, rx, Math.max(1.5, Math.abs(ry)), 0, ry < 0 ? Math.PI : 0, ry < 0 ? 2 * Math.PI : Math.PI); c.stroke();
     };
     const torso = () => {
@@ -234,23 +231,21 @@ const RIG = (() => {
   /* Ana çizim. cw/ch: canvas piksel boyutu. opt.sex: 'm' | 'f' */
   function draw(c, ex, t, cw, ch, opt) {
     opt = opt || {};
-    const cam = ex.cam || [52, 42, 300], sc = cw / cam[2], SC = SCENE[ex.cat] || SCENE.alt, P = PAL[opt.sex === 'f' ? 'f' : 'm'];
+    const cam = ex.cam || [52, 42, 300], sc = cw / cam[2], P = PAL[opt.sex === 'f' ? 'f' : 'm'];
     c.setTransform(1, 0, 0, 1, 0, 0);
-    const g = c.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, SC[0]); g.addColorStop(1, SC[1]);
-    c.fillStyle = g; c.fillRect(0, 0, cw, ch);
-    c.globalAlpha = 0.75; dot(c, [cw * 0.74, ch * 0.34], ch * 0.27, SC[3]); c.globalAlpha = 0.5; dot(c, [cw * 0.16, ch * 0.2], ch * 0.11, '#FFFFFF'); c.globalAlpha = 1;
+    c.fillStyle = SCENE[ex.cat] || SCENE.alt; c.fillRect(0, 0, cw, ch);
     c.setTransform(sc, 0, 0, sc, -cam[0] * sc, -cam[1] * sc);
-    c.fillStyle = SC[2]; c.fillRect(cam[0], FLOOR, cam[2], 400);
-    c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(cam[0], FLOOR, cam[2], 2.2);
+    // zemin: mezura şeridi (her 10 birimde çentik, her 50 birimde uzun çentik)
+    c.fillStyle = '#FFD338'; c.fillRect(cam[0], FLOOR, cam[2], 400);
+    c.fillStyle = '#0E3B2E'; c.fillRect(cam[0], FLOOR, cam[2], 1.6);
+    for (let x = Math.ceil(cam[0] / 10) * 10; x < cam[0] + cam[2]; x += 10) c.fillRect(x - 0.6, FLOOR, 1.2, x % 50 === 0 ? 9 : 4.5);
     const pr = ex.props || {};
-    if (pr.mat) { c.fillStyle = ex.cat === 'esneme' ? '#FF7AA8' : '#6C4DF5'; rr(c, pr.mat[0], FLOOR - 3.5, pr.mat[1], 7, 3.5); c.fill(); c.fillStyle = 'rgba(255,255,255,0.35)'; rr(c, pr.mat[0] + 3, FLOOR - 2.6, pr.mat[1] - 6, 1.8, 0.9); c.fill(); }
+    if (pr.mat) { c.fillStyle = '#1C5644'; rr(c, pr.mat[0], FLOOR - 3.5, pr.mat[1], 7, 3.5); c.fill(); }
     const st = opt.still != null ? { pose: ex.frames[opt.still].p, f: ex.frames[opt.still], i: opt.still, u: 1 } : at(ex, t);
     const J = solve(st.pose, ex.view === 'front');
-    c.fillStyle = 'rgba(35,42,77,0.16)'; const mx = (J.hip[0] + J.S[0]) / 2;
-    c.beginPath(); c.ellipse(mx, FLOOR + 5.5, 48, 4.6, 0, 0, 7); c.fill();
     if (!opt.noTrace) {
       const tp = tracePts(ex);
-      if (tp) { c.strokeStyle = 'rgba(35,42,77,0.38)'; c.lineWidth = 2.2; c.lineCap = 'round'; c.setLineDash([0.1, 6.5]); c.beginPath(); tp.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); c.setLineDash([]); }
+      if (tp) { c.strokeStyle = 'rgba(14,59,46,0.45)'; c.lineWidth = 2.2; c.lineCap = 'round'; c.setLineDash([0.1, 6.5]); c.beginPath(); tp.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); c.setLineDash([]); }
     }
     const glow = st.f.eff ? (0.55 + 0.45 * Math.sin(st.u * Math.PI)) : 0.12;
     drawFigure(c, ex, J, opt.still != null ? 0.9 : glow, P);
