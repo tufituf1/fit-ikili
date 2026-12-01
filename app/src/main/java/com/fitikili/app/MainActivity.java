@@ -11,7 +11,10 @@ import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.media.AudioAttributes;
 import android.os.VibrationEffect;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
 import android.os.Vibrator;
 import android.view.View;
 import android.view.WindowManager;
@@ -28,6 +31,34 @@ public class MainActivity extends Activity {
     private static final int PICK_FILE = 41, PERM_STEPS = 78;
     private SensorEventListener stepListener;
     private long lastStepPush = 0;
+    private TextToSpeech tts;
+    private volatile int ttsState = 0;   // 0 hazırlanıyor, 1 hazır, 2 Türkçe ses yok, 3 motor yok
+
+    private void initTts() {
+        try {
+            tts = new TextToSpeech(getApplicationContext(), new TextToSpeech.OnInitListener() {
+                @Override
+                public void onInit(int status) {
+                    if (status != TextToSpeech.SUCCESS || tts == null) { ttsState = 3; return; }
+                    try {
+                        int r = tts.setLanguage(new Locale("tr", "TR"));
+                        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) { ttsState = 2; return; }
+                        tts.setAudioAttributes(new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+                        tts.setSpeechRate(1.05f);
+                        ttsState = 1;
+                    } catch (Exception e) { ttsState = 3; }
+                }
+            });
+        } catch (Exception e) { ttsState = 3; }
+    }
+
+    @Override
+    protected void onDestroy() {
+        try { if (tts != null) { tts.stop(); tts.shutdown(); tts = null; } } catch (Exception e) { }
+        super.onDestroy();
+    }
 
     private boolean stepPermission() {
         return Build.VERSION.SDK_INT < 29 || checkSelfPermission("android.permission.ACTIVITY_RECOGNITION") == android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -130,6 +161,7 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "Android");
+        initTts();
         setContentView(web);
         if (savedInstanceState == null) web.loadUrl("file:///android_asset/index.html");
         else web.restoreState(savedInstanceState);
@@ -162,6 +194,22 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        @JavascriptInterface
+        public void speak(String text, boolean flush) {
+            try {
+                if (tts != null && ttsState == 1 && text != null)
+                    tts.speak(text, flush ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "fit" + System.nanoTime());
+            } catch (Exception e) { }
+        }
+
+        @JavascriptInterface
+        public void stopSpeak() {
+            try { if (tts != null) tts.stop(); } catch (Exception e) { }
+        }
+
+        @JavascriptInterface
+        public int ttsStatus() { return ttsState; }
+
         @JavascriptInterface
         public void share(String text) {
             Intent i = new Intent(Intent.ACTION_SEND);

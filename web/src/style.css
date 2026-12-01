@@ -241,3 +241,16 @@ nav.enter button.on svg{animation:hop .3s ease-out}
 .donetape i{display:block;height:100%;width:100%;background:var(--tape) var(--ticks) 0 100%/100% 8px no-repeat;transform-origin:left;animation:unroll .9s .2s cubic-bezier(.2,.8,.2,1) both}
 @keyframes unroll{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.okmark path{stroke-dashoffset:0}}
+/* beden haritası */
+.bodymap{display:block;width:100%;max-width:340px;margin:2px auto 0}
+.bodymap text{font-family:"Bricolage",system-ui,sans-serif;fill:var(--pine)}
+.bm-n{font-size:12.5px;font-weight:600;fill:var(--mute)!important}.bm-n.sel{fill:var(--pine)!important;font-weight:800}
+.bm-v{font-size:15px;font-weight:800;font-variation-settings:"wdth" 75}
+.bm-d{font-size:17px;font-weight:800;font-variation-settings:"wdth" 75}
+/* tempo sayacı */
+.big .of{font-size:38px;color:var(--mute);letter-spacing:-.02em}
+@keyframes tickpop{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+#prep{display:inline-block}
+#prep.tick{animation:tickpop .22s ease-out}
+.player .pt .x .ic{width:21px;height:21px;display:block;margin:auto}
+.rest-bg .x .ic .fl{fill:var(--tape)}

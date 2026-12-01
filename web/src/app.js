@@ -73,6 +73,39 @@
   const buzz = ms => { try { NATIVE ? Android.vibrate(ms) : navigator.vibrate && navigator.vibrate(ms); } catch (e) { } };
   const awake = on => { try { NATIVE && Android.keepAwake(on); } catch (e) { } };
 
+  /* ---------- sesli koç ---------- */
+  const NUM = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz', 'on', 'on bir', 'on iki', 'on üç', 'on dört', 'on beş', 'on altı', 'on yedi', 'on sekiz', 'on dokuz', 'yirmi', 'yirmi bir', 'yirmi iki', 'yirmi üç', 'yirmi dört', 'yirmi beş'];
+  // İngilizce hareket adları Türkçe seslendirici için okunuşuyla
+  const SAY = { squat: 'Skuat', goblet: 'Goblet skuat', bandsquat: 'Bantlı skuat', sumo: 'Sumo skuat', rdl: 'Romen dedlift', lunge: 'Geri lanç', pushup: 'Şınav', floorpress: 'Yerde göğüs pres', kickback: 'Trayseps kikbek', row: 'Eğilerek rov', curl: 'Baysıps körl', plank: 'Plenk', crunch: 'Mekik', deadbug: 'Ded bag', birddog: 'Börd dog', superman: 'Süpermen', jack: 'Camping cek', burpee: 'Börpi', thruster: 'Trastır' };
+  const spk = ex => SAY[ex.id] || ex.name;
+  const voice = () => (S.house.voice = S.house.voice || {});
+  function say(text, flush) {
+    if (voice().off || !text) return;
+    try {
+      if (NATIVE && Android.speak) { Android.speak(text, !!flush); return; }
+      if (window.speechSynthesis) { if (flush) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'tr-TR'; u.rate = 1.05; speechSynthesis.speak(u); }
+    } catch (e) { }
+  }
+  function hush() { try { if (NATIVE && Android.stopSpeak) Android.stopSpeak(); else if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } }
+  const ttsState = () => { try { return NATIVE && Android.ttsStatus ? Android.ttsStatus() : (window.speechSynthesis ? 1 : 3); } catch (e) { return 3; } };
+  /* Bir adımın sözle tarifi: "12 tekrar, 10 kiloluk tek dambıl" */
+  function describe(st) {
+    if (!st) return '';
+    let t = st.reps ? st.reps + ' tekrar' + (st.each ? ', her taraf' : '') : st.sec + ' saniye';
+    if (st.load) t += ', ' + (st.load.n === 1 ? 'tek ' : 'çift ') + st.load.kg + ' kiloluk dambıl';
+    return t;
+  }
+  function tipFor(ex, n) {
+    if (voice().noTips) return '';
+    const errs = ex.err || [], hows = (ex.how || []).slice(1);
+    const pick = n % 2 === 0 && hows.length ? hows[(n >> 1) % hows.length] : (errs.length ? 'Dikkat: ' + errs[(n >> 1) % errs.length].replace(/\s*\(.*?\)/g, '').toLocaleLowerCase('tr') + ' olmasın' : '');
+    return pick ? ' ' + pick : '';
+  }
+  /* Tempo modu: figürün her döngüsü bir tekrardır */
+  const BOTH = { deadbug: 1, birddog: 1 };   // tek döngüde iki tarafı da yapan hareketler
+  const tempoOn = () => !S.house.tempoOff;
+  function tempoInfo(st) { const perSide = st.each && !BOTH[st.id]; return { total: st.reps * (perSide ? 2 : 1), perSide }; }
+
   /* ---------- animasyon döngüsü ---------- */
   const t0 = performance.now(); let animT = 0, lastNow = t0;
   function sizeCanvas(c) { const w = c.clientWidth || 300, d = Math.min(2.5, window.devicePixelRatio || 1); const W = Math.round(w * d), H = Math.round(W * 0.75); if (c.width !== W) { c.width = W; c.height = H; } }
@@ -83,12 +116,28 @@
     if (!paused) animT += dt * ui.speed;
     document.querySelectorAll('canvas[data-ex]').forEach(c => {
       const ex = EX.get(c.dataset.ex); if (!ex) return; sizeCanvas(c);
-      const st = RIG.draw(c.getContext('2d'), ex, animT, c.width, c.height, { sex: sexNow() });
+      const st = RIG.draw(c.getContext('2d'), ex, animT - (+c.dataset.t0 || 0), c.width, c.height, { sex: sexNow() });
       const cue = c.parentNode.querySelector('.cue'); if (cue && cue.dataset.i !== String(st.i)) {
         cue.dataset.i = st.i; const b = st.f.br;
         cue.innerHTML = '<span class="br ' + (b || '') + '">' + (b === 'in' ? 'Nefes al' : b === 'out' ? 'Nefes ver' : 'Tut') + '</span><span>' + esc(st.f.cue || '') + '</span>';
       }
     });
+    const pl = ui.player;
+    if (pl && !pl.done && !pl.paused && pl.tempo) {
+      const st = pl.steps[pl.i], ex = EX.get(st.id), T = RIG.total(ex), el = animT - pl.t0 - pl.lead, inf = pl.tempo;
+      const done = Math.max(0, Math.floor(el / T)), ph = el < 0 ? 0 : (el % T) / T;
+      const bar = $('#pphase'); if (bar) bar.style.width = (ph * 100) + '%';
+      if (done !== pl.rep) {
+        pl.rep = done;
+        if (done >= inf.total) { say('Tamam', true); setStep(pl.i + 1); }
+        else {
+          const side2 = inf.perSide && done >= st.reps, shown = inf.perSide ? (side2 ? done - st.reps : done) : done;
+          const num = $('#prep'); if (num) { num.textContent = shown; num.classList.remove('tick'); void num.offsetWidth; num.classList.add('tick'); }
+          const sd = $('#pside'); if (sd && inf.perSide) sd.textContent = side2 ? '2. taraf' : '1. taraf';
+          if (done > 0) { if (inf.perSide && done === st.reps) say('Taraf değiştir', true); else if (!voice().noCount) say(NUM[shown] || String(shown), true); else beep(520, 60); }
+        }
+      }
+    }
     requestAnimationFrame(loop);
   }
 
@@ -113,6 +162,9 @@
     cardio: svg('<path class="fl" d="M4.500 3h3v6h-3zM16.500 3h3v6h-3z"/><path d="M4.500 3h3v6h-3zM16.500 3h3v6h-3zM6 9c0 8 3 11.500 6 11.500S18 17 18 9"/>'),
     dinlen: svg('<path class="fl" d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>')
   };
+  IC.ses = svg('<path class="fl" d="M4 9.5h3.500L12 5.500v13L7.500 14.500H4z"/><path d="M4 9.5h3.500L12 5.500v13L7.500 14.500H4zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>');
+  IC.sessiz = svg('<path d="M4 9.5h3.500L12 5.500v13L7.500 14.500H4zM16 9.500l5 5M21 9.500l-5 5"/>');
+  IC.kacamak = svg('<path class="fl" d="M4 20l8-15 8 15z"/><path d="M4 20l8-15 8 15zM8 12.500c1.500 1 2.500-1 4 0s2.500 1.500 4 0M10.500 17h.01M14 16h.01"/>');
   IC.fullB = IC.fullA; IC.s1 = IC.s; IC.s2 = IC.s;
   const tile = (name, tone) => '<div class="it ' + (tone || '') + '">' + (IC[name] || '') + '</div>';
   const prefersStill = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
@@ -180,8 +232,9 @@
     const B = L.dayBudget(p, date), t = { kcal: B.kcal, protein: B.protein, carb: B.carb, fat: B.fat }, fr = Math.min(1, eat.k / t.kcal), C = 2 * Math.PI * 44;
     const mac = (n, v, tg, col) => '<div class="macro"><span>' + n + '</span><div class="bar"><i data-k="m' + n[0] + '" data-w="' + Math.min(100, v / tg * 100) + '" style="width:0;background:' + col + '"></i></div><span class="num">' + Math.round(v) + ' / ' + tg + ' g</span></div>';
     const over = eat.k > t.kcal + 5, left = Math.abs(Math.round(t.kcal - eat.k));
-    return '<div class="card"><div class="kline' + (over ? ' over' : '') + '"><b data-k="kcal" data-n="' + left + '">' + fmtN(left) + '</b><span>' + (over ? 'kcal fazla' : 'kcal kaldı') + '</span></div>' +
-      '<div class="ruler' + (over ? ' over' : '') + '"><i data-k="ruler" data-w="' + (fr * 100) + '" style="width:0"></i></div><div class="rscale"><span>0</span><span>' + fmtN(t.kcal / 2) + '</span><span>' + fmtN(t.kcal) + ' kcal</span></div>' +
+    const wc = over && B.t.cheatWeek ? L.weekCheat(p, date, S.house) : null, covered = wc && wc.left >= 0;
+    return '<div class="card"><div class="kline' + (over && !covered ? ' over' : '') + '"><b data-k="kcal" data-n="' + left + '">' + fmtN(left) + '</b><span>' + (over ? (covered ? 'kcal fazla, kaçamak bütçenden karşılandı' : 'kcal fazla') : 'kcal kaldı') + '</span></div>' +
+      '<div class="ruler' + (over && !covered ? ' over' : '') + '"><i data-k="ruler" data-w="' + (fr * 100) + '" style="width:0"></i></div><div class="rscale"><span>0</span><span>' + fmtN(t.kcal / 2) + '</span><span>' + fmtN(t.kcal) + ' kcal</span></div>' +
       mac('Protein', eat.p, t.protein, 'var(--pine)') + mac('Karbonhidrat', eat.c, t.carb, 'var(--tape-d)') + mac('Yağ', eat.f, t.fat, 'var(--water)') +
       '<p class="tiny mute" style="margin-top:10px">Hedef ' + fmtN(B.t.kcal) + ' kcal' + (B.burned ? ', aktiviteden +' + B.add + ' kcal' : '') + '. Bugünkü plan ' + fmtN(plan.sum.k) + ' kcal ve ' + Math.round(plan.sum.p) + ' g protein' + (exK ? ', liste dışı ' + Math.round(exK) + ' kcal' : '') + '.</p></div>';
   }
@@ -196,7 +249,7 @@
     if (type) {
       const w = L.workout(p, type, p.week[L.dow(td)].min);
       h += '<div class="card hero t-' + type + '"><div class="in"><div class="eyebrow row" style="gap:7px">' + IC[type] + 'Bugünkü antrenman' + (w.week ? ', ' + w.week + '. hafta' : '') + '</div><div class="h2">' + w.title + '</div><div class="meta">' + w.min + ' dk, ~' + w.kcal + ' kcal, ' + w.focus + '</div>' +
-        (dn ? '<span class="pill grn">✓ Tamamlandı</span> <button class="btn sm" style="margin-left:6px" data-a="wk" data-v="' + td + '">Tekrar</button>' : '<button class="btn" data-a="wk" data-v="' + td + '">Antrenmanı aç</button>') + '</div><canvas data-ex="' + w.blocks[0].id + '"></canvas></div>';
+        (dn ? '<span class="pill grn">✓ Tamamlandı</span> <button class="btn sm" style="margin-left:6px" data-a="wk" data-v="' + td + '">Tekrar</button>' : '<button class="btn" data-a="wk" data-v="' + td + '">Antrenmanı aç</button><button class="btn ghost sm" style="display:flex;margin-top:6px;padding:0" data-a="quick">Bugün 10 dakikam var</button>') + '</div><canvas data-ex="' + w.blocks[0].id + '"></canvas></div>';
     } else {
       h += '<div class="card hero rest"><div class="in"><div class="eyebrow row" style="gap:7px">' + IC.dinlen + 'Bugün dinlenme günü</div><div class="h2">Kaslar dinlenirken büyür</div><div class="meta">' + (p.walk ? 'Bugün yalnızca ' + p.walk + ' dakikalık günlük yürüyüşün var.' : '30 dk tempolu yürüyüş ya da 8.000 adım hedefle.') + ' İstersen serbest antrenman da açabilirsin.</div><button class="btn" data-a="free">Serbest antrenman</button></div></div>';
     }
@@ -207,6 +260,8 @@
     const wt = p.water[td] || 0;
     h += '<div class="card"><div class="row between"><div class="row">' + tile('su', 'b') + '<div><div class="eyebrow">Su</div><div class="h2 num">' + String(Math.round(wt * 25) / 100).replace('.', ',') + ' / ' + tr(t.water * 0.25, 1) + ' L</div></div></div><span class="pill">' + wt + ' / ' + t.water + ' bardak</span></div><div class="water">' +
       Array.from({ length: Math.max(t.water, wt) }, (_, i) => '<button class="' + (i < wt ? 'on' : '') + (ui.pop === 'w' + (i + 1) ? ' fill' : '') + '" data-a="water" data-v="' + (i + 1) + '" aria-label="' + (i + 1) + '. bardak"></button>').join('') + '</div></div>';
+    if (t.cheatWeek) { const wc = L.weekCheat(p, td, S.house), neg = wc.left < 0;
+      h += '<div class="card"><div class="row between"><div class="row">' + tile('kacamak', 'r') + '<div><div class="eyebrow">Bu haftanın kaçamak bütçesi</div><div class="h2 num"' + (neg ? ' style="color:var(--red)"' : '') + '>' + fmtN(Math.abs(wc.left)) + ' kcal ' + (neg ? 'aşıldı' : 'kaldı') + '</div></div></div><span class="pill">' + fmtN(wc.pool) + ' kcal</span></div><div class="ruler sm' + (neg ? ' over' : '') + '"><i data-k="cheat" data-w="' + Math.min(100, wc.used / wc.pool * 100) + '" style="width:0"></i></div><p class="tiny mute" style="margin-top:8px">Günlük hakkını aştığın her kalori buradan düşer; pazartesi yenilenir. Bütçe içinde kaldıkça planın bozulmaz.</p></div>'; }
     { const n = (p.stepLog || {})[td] || 0, goal = p.stepGoal || 8000, nat = stepsNative();
       h += '<div class="card"><div class="row between"><div class="row">' + tile('adim', 'y') + '<div><div class="eyebrow" style="margin:0">Adım</div><div class="h2 num">' + fmtN(n) + ' <span class="mute" style="font-weight:600;font-size:14px">/ ' + fmtN(goal) + '</span></div></div></div><button class="btn sec2 sm" data-a="stepman">Elle gir</button></div>' +
         '<div class="ruler sm"><i data-k="steps" data-w="' + Math.min(100, n / goal * 100) + '" style="width:0"></i></div>' +
@@ -264,7 +319,8 @@
     h += '<div class="card"><div class="row between" style="margin-bottom:10px"><div class="h2">Ölçüler</div><button class="btn sm" data-a="addm">+ Ölçü</button></div>';
     if (p.meas.length) {
       const f = p.meas[0];
-      h += '<div class="seg wrap" style="margin-bottom:10px">' + MK.map(([k, n]) => '<button class="' + (ui.measKey === k ? 'on' : '') + '" data-a="mk" data-v="' + k + '" style="min-height:36px;font-size:13px">' + n + '</button>').join('') + '</div><canvas class="chart" id="chM" style="height:150px"></canvas>';
+      h += bodyMap(p);
+      h += '<div class="seg wrap" style="margin-bottom:10px;display:none">' + MK.map(([k, n]) => '<button class="' + (ui.measKey === k ? 'on' : '') + '" data-a="mk" data-v="' + k + '" style="min-height:36px;font-size:13px">' + n + '</button>').join('') + '</div><canvas class="chart" id="chM" style="height:150px"></canvas>';
       h += '<div class="scrollx"><table class="tbl" style="margin-top:8px"><tr><th>Bölge</th><th>İlk</th><th>Son</th><th>Fark</th></tr>' + MK.map(([k, n]) => { const a = firstVal(p, k), b = lm[k] || lastVal(p, k); if (a == null) return ''; const df = b - a; return '<tr><td>' + n + '</td><td>' + tr(a) + '</td><td class="num">' + tr(b) + '</td><td class="' + (df < 0 ? 'down' : df > 0 ? 'up' : '') + '">' + (df > 0 ? '+' : df < 0 ? '−' : '') + tr(Math.abs(df)) + ' cm</td></tr>'; }).join('') + '</table></div><div class="tiny mute" style="margin-top:8px">Son ölçüm ' + L.fmtDate(lm.d) + ', ' + p.meas.length + ' kayıt <button class="mute" data-a="delm" style="text-decoration:underline;margin-left:6px">son kaydı sil</button></div>';
     } else h += '<div class="empty">Tartı her şeyi göstermez. İki haftada bir mezurayla bel, kalça, göğüs, kol ve bacak ölç; incelmeyi buradan izle.</div>';
     h += '</div>';
@@ -286,6 +342,26 @@
     h += '<div class="card"><div class="h2" style="margin-bottom:8px">Antrenman geçmişi</div>' + (ws.length ? '<div class="small mute" style="margin-bottom:6px">Toplam ' + ws.length + ' antrenman, ' + ws.reduce((s, w) => s + w.min, 0) + ' dk, ' + ws.reduce((s, w) => s + w.kcal, 0) + ' kcal</div>' + ws.slice(0, 6).map(w => '<div class="row between small" style="padding:7px 0;border-top:1px solid var(--line)"><span><b>' + esc(w.title) + '</b>, ' + L.fmtDate(w.d) + '</span><span class="mute">' + w.min + ' dk, ' + w.kcal + ' kcal</span></div>').join('') : '<div class="empty">Henüz tamamlanan antrenman yok.</div>') + '</div>';
     return h;
   }
+  /* Beden haritası: her ölçü, siluetin o hizasına sarılmış bir mezura parçası */
+  function bodyMap(p) {
+    const Z = [['boyun', 'Boyun', 61, 104, 136], ['gogus', 'Göğüs', 98, 76, 164], ['kol', 'Kol', 138, 168, 190], ['bel', 'Bel', 166, 86, 154], ['kalca', 'Kalça', 204, 78, 162], ['bacak', 'Bacak', 252, 122, 156]];
+    let g = '';
+    Z.forEach(([k, n, y, x0, x1]) => {
+      const a = firstVal(p, k), b = lastVal(p, k), has = b != null, df = has && a != null ? b - a : 0, sel = ui.measKey === k;
+      const col = !has ? '#C9D1C8' : df > 0.05 ? '#E5412D' : '#FFD338';
+      g += '<g data-a="mk" data-v="' + k + '" style="cursor:pointer"><rect x="' + x0 + '" y="' + (y - 6) + '" width="' + (x1 - x0) + '" height="12" rx="2" fill="' + col + '" stroke="#0E3B2E" stroke-width="' + (sel ? 2.5 : 1.2) + '"/>';
+      for (let x = x0 + 5; x < x1 - 2; x += 6) g += '<path d="M' + x + ' ' + (y + 6) + 'v-' + ((x - x0 - 5) % 18 === 0 ? 6 : 3.5) + '" stroke="#0E3B2E" stroke-width="1"/>';
+      g += '<path d="M' + x1 + ' ' + y + 'H206" stroke="#0E3B2E" stroke-width="1" stroke-dasharray="2 3"/>' +
+        '<text x="212" y="' + (y - 2) + '" class="bm-n' + (sel ? ' sel' : '') + '">' + n + '</text><text x="212" y="' + (y + 13) + '" class="bm-v">' + (has ? tr(b) + ' cm' : 'ölçü yok') + '</text>' +
+        (has && Math.abs(df) > 0.05 ? '<text x="318" y="' + (y + 6) + '" text-anchor="end" class="bm-d" fill="' + (df < 0 ? '#1C5644' : '#E5412D') + '">' + (df < 0 ? '−' : '+') + tr(Math.abs(df)) + '</text>' : '') +
+        '<rect x="200" y="' + (y - 16) + '" width="120" height="34" fill="transparent"/></g>';
+    });
+    return '<svg class="bodymap" viewBox="0 0 320 372" role="img" aria-label="Beden haritası"><g fill="#DDE4DB">' +
+      '<circle cx="120" cy="34" r="22"/><rect x="109" y="52" width="22" height="18" rx="6"/>' +
+      '<path d="M72 80Q120 64 168 80L164 122Q150 164 153 172 166 196 162 214L151 300 147 362H127L122 232H118L113 362H93L89 300 78 214Q74 196 87 172 90 164 76 122Z"/>' +
+      '<path d="M70 82Q52 88 50 122L44 200Q50 208 60 202L70 132Z"/><path d="M170 82Q188 88 190 122L196 200Q190 208 180 202L170 132Z"/></g>' + g + '</svg>' +
+      '<p class="tiny mute" style="margin:2px 0 10px">Sarı şerit ölçtüğün bölgeler; sağdaki sayı ilk ölçümden bu yana fark. Bir bölgeye dokununca grafiği aşağıda açılır.</p>';
+  }
   const firstVal = (p, k) => { const m = p.meas.find(x => x[k]); return m ? m[k] : null; };
   const lastVal = (p, k) => { const m = p.meas.slice().reverse().find(x => x[k]); return m ? m[k] : null; };
 
@@ -299,6 +375,13 @@
     h += '<button class="btn wide sec2" data-a="edit" style="margin-bottom:10px">Bilgilerimi ve haftalık rutini düzenle</button>';
     { const r = S.house.rem || {}, sw = (k, t, d, extra) => '<div class="row between" style="padding:10px 0;border-top:1px solid var(--line)"><div class="grow"><b>' + t + '</b><div class="small mute">' + d + '</div>' + (extra || '') + '</div><button class="tog ' + (r[k] ? 'on' : '') + '" data-a="rem" data-v="' + k + '" aria-label="' + t + '"><i></i></button></div>';
       const mt = L.mealTimes(p), rl = L.reminders(p, { water: 1 });
+      { const v = voice(), stt = ttsState(), sw2 = (k, t, d, on) => '<div class="row between" style="padding:10px 0;border-top:1px solid var(--line)"><div class="grow"><b>' + t + '</b><div class="small mute">' + d + '</div></div><button class="tog ' + (on ? 'on' : '') + '" data-a="vset" data-v="' + k + '" aria-label="' + t + '"><i></i></button></div>';
+        h += '<div class="sec">Sesli koç</div><div class="card" style="padding-top:6px">' +
+          sw2('off', 'Sesli anlatım', 'Hareketin adını, süreyi, ağırlığı ve sıradakini söyler', !v.off).replace('border-top:1px solid var(--line)', 'border-top:0') +
+          sw2('noCount', 'Tekrar sayımı', 'Tempo modunda her tekrarı sesli sayar', !v.noCount) +
+          sw2('noTips', 'Form ipuçları', 'Dinlenirken sıradaki hareket için bir ipucu ya da sık yapılan hatayı hatırlatır', !v.noTips) +
+          sw2('tempoOff2', 'Tempo modu', 'Figür tekrarın hızını belirler, sen ona uyarsın; set kendiliğinden biter', tempoOn()) +
+          (stt === 2 ? '<div class="note" style="margin:10px 0 0">Telefonunda Türkçe konuşma sesi yüklü değil. Ayarlar > Erişilebilirlik > Metin okuma bölümünden Türkçe sesi indir.</div>' : stt === 3 ? '<p class="tiny mute" style="margin-top:8px">Bu cihazda konuşma motoru bulunamadı; uyarı sesleri çalışmaya devam eder.</p>' : '') + '</div>'; }
       h += '<div class="sec">Hatırlatmalar</div><div class="card" style="padding-top:6px">' +
         sw('w', 'Antrenman', 'Antrenman günlerinde seçtiğin saatte', r.w ? '<input class="inp" type="time" data-rem="wt" value="' + esc(r.wt || '19:00') + '" style="height:40px;width:130px;margin-top:6px">' : '').replace('border-top:1px solid var(--line)', 'border-top:0') +
         sw('water', 'Su', 'Gün içinde 2 saatte bir' + (rl.length ? ' (' + String(rl[0].h).padStart(2, '0') + ':' + String(rl[0].m).padStart(2, '0') + ' – ' + String(rl[rl.length - 1].h).padStart(2, '0') + ':' + String(rl[rl.length - 1].m).padStart(2, '0') + ')' : '')) +
@@ -313,9 +396,9 @@
 
   /* ---------- kurulum / düzenleme formu ---------- */
   function blankForm(p) {
-    return p ? JSON.parse(JSON.stringify({ name: p.name, sex: p.sex, birth: p.birth, height: p.height, weight: L.lastWeight(p), target: p.target, job: p.job, level: p.level, pace: p.pace, week: p.week, wake: p.wake, sleep: p.sleep, snacks: p.snacks, walk: p.walk || 0, eatBack: p.eatBack == null ? 0.5 : p.eatBack, mains: p.mains || 'koa', excl: S.house.excl, edit: 1 })) :
+    return p ? JSON.parse(JSON.stringify({ name: p.name, sex: p.sex, birth: p.birth, height: p.height, weight: L.lastWeight(p), target: p.target, job: p.job, level: p.level, pace: p.pace, week: p.week, wake: p.wake, sleep: p.sleep, snacks: p.snacks, walk: p.walk || 0, eatBack: p.eatBack == null ? 0.5 : p.eatBack, cheat: p.cheat || 0, mains: p.mains || 'koa', excl: S.house.excl, edit: 1 })) :
       { name: '', sex: S.profiles[1 - S.active] ? (S.profiles[1 - S.active].sex === 'm' ? 'f' : 'm') : 'm', birth: '', height: '', weight: '', target: '', job: 'masa', level: 'baslangic', pace: 'dengeli',
-        week: [1, 0, 1, 0, 1, 0, 0].map(on => ({ on: !!on, min: 30 })), wake: '07:00', sleep: '23:30', snacks: 1, walk: 0, eatBack: 0.5, mains: 'koa', excl: (S.house.excl || []).slice() };
+        week: [1, 0, 1, 0, 1, 0, 0].map(on => ({ on: !!on, min: 30 })), wake: '07:00', sleep: '23:30', snacks: 1, walk: 0, eatBack: 0.5, cheat: 0, mains: 'koa', excl: (S.house.excl || []).slice() };
   }
   function vForm() {
     const f = ui.form, first = !S.profiles[0] && !S.profiles[1];
@@ -335,6 +418,7 @@
     h += '<div class="f"><label>Program dışı aktivitede yaktığın kalori günlük hakkına eklensin mi?</label>' + seg('eatBack', [[0, 'Hayır', 'daha hızlı kilo'], [0.5, 'Yarısı', 'dengeli'], [1, 'Tamamı', 'hız değişmez']]) + '<div class="hint">Koşu, halı saha gibi kayıtların için. Saatler yakılan kaloriyi çoğu zaman yüksek gösterdiğinden "Yarısı" güvenli bir orta yoldur.</div></div>';
     h += '<div class="g2"><div class="f"><label>Uyanma saati</label><input class="inp" type="time" data-f="wake" value="' + esc(f.wake) + '"></div><div class="f"><label>Yatma saati</label><input class="inp" type="time" data-f="sleep" value="' + esc(f.sleep) + '"></div></div>';
     h += '<div class="f"><label>Günde kaç ana öğün yiyorsun?</label>' + seg('mains', [['koa', '3 öğün', 'kahvaltı, öğle, akşam'], ['ka', '2 öğün', 'kahvaltı + akşam'], ['oa', '2 öğün', 'öğle + akşam']]) + '<div class="hint">Günlük kalori ve protein aynı kalır; seçtiğin öğünlere bölünür.</div></div>';
+    h += '<div class="f"><label>Haftalık kaçamak bütçesi</label>' + seg('cheat', [[0, 'Yok'], [0.05, 'Küçük', 'haftada ~1 tatlı'], [0.1, 'Orta', 'haftada ~1 öğün']]) + '<div class="hint">Günlük hedefinden küçük bir pay ayrılıp haftalık bir havuzda birikir. Dışarıda yemek ya da tatlı için kullanırsın; toplam kalorin ve kilo verme hızın değişmez.</div></div>';
     h += '<div class="f"><label>Ara öğün</label>' + seg('snacks', [[0, 'Yok'], [1, '1 ara öğün'], [2, '2 ara öğün']]) + '</div>';
     h += '<div class="f"><label>Evde yenmeyenler (ikiniz için ortak)</label><div class="seg wrap">' + Object.keys(L.EXCL).map(k => '<button type="button" class="' + (f.excl.indexOf(k) >= 0 ? 'on' : '') + '" data-a="fx" data-v="' + k + '">' + L.EXCL[k] + '</button>').join('') + '</div><div class="hint">Seçtiklerini içeren yemekler plana girmez.</div></div>';
     h += '<div id="ferr" class="note" style="display:none"></div><button class="btn wide" data-a="fsave">' + (f.edit ? 'Kaydet' : 'Programımı oluştur') + '</button><div style="height:30px"></div></div>';
@@ -349,7 +433,7 @@
     const lowBmi = L.bmi(target, height) < 18.5;
     const cur = f.edit ? P() : null, td = L.today();
     const p = cur || { weights: [], meas: [], workouts: [], water: {}, eaten: {}, walked: {}, extra: {}, acts: {}, calAdj: 0, diff: 0, startDate: td, startWeight: weight };
-    Object.assign(p, { name: String(f.name).trim().slice(0, 20), sex: f.sex, birth, height, target, job: f.job, level: f.level, pace: f.pace, week: f.week, wake: f.wake || '07:00', sleep: f.sleep || '23:30', snacks: +f.snacks, walk: +f.walk || 0, eatBack: +f.eatBack, mains: f.mains || 'koa' });
+    Object.assign(p, { name: String(f.name).trim().slice(0, 20), sex: f.sex, birth, height, target, job: f.job, level: f.level, pace: f.pace, week: f.week, wake: f.wake || '07:00', sleep: f.sleep || '23:30', snacks: +f.snacks, walk: +f.walk || 0, eatBack: +f.eatBack, cheat: +f.cheat || 0, mains: f.mains || 'koa' });
     if (!cur) p.weights.push({ d: td, kg: weight });
     else if (Math.abs(weight - L.lastWeight(p)) > 0.04) setWeight(p, td, weight);
     S.house.excl = f.excl; S.profiles[S.active] = p; ui.form = null; ui.tab = 'bugun'; save(); syncRem(); render(); window.scrollTo(0, 0);
@@ -477,9 +561,19 @@
     setStep(0); awake(true);
   }
   function setStep(i) {
-    const pl = ui.player; if (i >= pl.steps.length) { pl.done = true; awake(false); beep(880, 500); buzz(400); renderPlayer(); return; }
+    const pl = ui.player; if (i >= pl.steps.length) { pl.done = true; pl.tempo = null; awake(false); beep(880, 500); buzz(400); say('Antrenman bitti. Eline sağlık, ' + P().name + '.', true); renderPlayer(); return; }
     pl.i = Math.max(0, i); const st = pl.steps[pl.i]; pl.left = st.sec || 0; pl.last = Date.now(); pl.lastBeep = 99; pl.info = false;
-    if (st.kind === 'work') { beep(660, 180); buzz(80); }
+    pl.t0 = animT; pl.rep = -1; pl.half = pl.ten = false; pl.tipAt = 0; pl.tempo = null; pl.lead = 0; pl.said = (pl.said || 0) + 1;
+    if (st.kind === 'work') {
+      beep(660, 180); buzz(80);
+      const ex = EX.get(st.id), last = st.sets > 1 && st.set === st.sets;
+      if (!st.sec && tempoOn()) { pl.tempo = tempoInfo(st); pl.lead = 2.2; }   // "başla" dedikten sonra saymaya geç
+      say((last ? 'Son set. ' : '') + spk(ex) + '. ' + (st.sec ? st.sec + ' saniye. Başla.' : (pl.tempo ? 'Figürle aynı tempoda. Başla.' : describe(st) + '. Başla.')), true);
+      if (st.sec && st.sec >= 20) pl.tipAt = Date.now() + 5000;
+    } else {
+      const ex = EX.get(st.next), nx = pl.steps[pl.i + 1];
+      say((pl.i === 0 ? 'Hazırlan. İlk hareket: ' : st.sec + ' saniye dinlen. Sıradaki: ') + spk(ex) + ', ' + describe(nx) + '.' + (nx && nx.reps ? tipFor(ex, pl.said) : ''), true);
+    }
     renderPlayer();
   }
   function tick() {
@@ -491,6 +585,11 @@
     const sh = Math.ceil(pl.left), el = $('#pleft');
     if (el) { el.textContent = Math.max(0, sh); el.classList.toggle('warn', sh <= 3 && sh >= 1); }
     if (sh <= 3 && sh >= 1 && sh < pl.lastBeep) { pl.lastBeep = sh; beep(440, 110); }
+    if (st.kind === 'work') {
+      if (pl.tipAt && now > pl.tipAt) { pl.tipAt = 0; say(tipFor(EX.get(st.id), pl.said).trim(), false); }
+      if (st.sec >= 30 && !pl.half && pl.left <= st.sec / 2) { pl.half = true; say('Yarısı bitti', false); }
+      if (st.sec >= 40 && !pl.ten && pl.left <= 10.3) { pl.ten = true; say('Son on saniye', true); }
+    }
     if (pl.left <= 0) setStep(pl.i + 1);
   }
   function renderPlayer() {
@@ -502,19 +601,19 @@
       return;
     }
     const st = pl.steps[pl.i], rest = st.kind === 'rest', ex = EX.get(rest ? st.next : st.id), pct = pl.i / pl.steps.length * 100;
-    let h = '<div class="player ' + (rest ? 'rest-bg' : '') + '"><div class="pt"><button class="x" data-a="pquit" aria-label="Çık">×</button><div class="prog"><i style="width:' + pct + '%"></i></div><span class="tiny mute num">' + (pl.i + 1) + '/' + pl.steps.length + '</span></div><div class="pb">';
+    let h = '<div class="player ' + (rest ? 'rest-bg' : '') + '"><div class="pt"><button class="x" data-a="pquit" aria-label="Çık">×</button><button class="x" data-a="voicetog" aria-label="Sesli koç">' + (voice().off ? IC.sessiz : IC.ses) + '</button><div class="prog"><i style="width:' + pct + '%"></i></div><span class="tiny mute num">' + (pl.i + 1) + '/' + pl.steps.length + '</span></div><div class="pb">';
     if (rest) {
       h += '<div class="pl-info"><div><div class="eyebrow" style="color:#AEB6C8">' + (pl.i === 0 ? 'Hazırlan' : 'Dinlen') + '</div><div class="big" id="pleft">' + Math.ceil(pl.left) + '</div></div><button class="btn sm sec2" data-a="padd">+15 sn</button></div>' +
         '<div class="eyebrow" style="color:#AEB6C8;margin-top:14px">Sıradaki</div><div class="h2" style="margin-bottom:10px">' + esc(ex.name) + '</div><div class="stage"><canvas data-ex="' + ex.id + '"></canvas><div class="cue"></div></div>' +
         '<p class="small mute" style="margin-top:10px">' + esc(ex.how[0]) + '</p>';
     } else {
       h += '<div class="eyebrow">' + esc(st.phase) + ', ' + esc(st.label) + '</div><div class="row between"><div class="h2" style="font-size:23px">' + esc(ex.name) + '</div><span class="row" style="gap:0">' + (st.orig ? '<button class="btn ghost sm" data-a="swapex">Değiştir</button>' : '') + '<button class="btn ghost sm" data-a="pinfo">' + (pl.info ? 'Gizle' : 'Nasıl?') + '</button></span></div>' +
-        '<div class="stage" style="margin-top:8px"><canvas data-ex="' + ex.id + '"></canvas><div class="cue"></div></div>' +
-        '<div class="pl-info"><div>' + (st.sec ? '<div class="big" id="pleft">' + Math.ceil(pl.left) + '</div><div class="small mute">saniye</div>' : '<div class="big">' + st.reps + '</div><div class="small mute">tekrar' + (st.each ? ', her taraf' : '') + '</div>') + '</div><div style="text-align:right">' + (st.load ? '<span class="pill acc">' + st.load.txt + '</span>' : '') + (st.note ? '<div class="small mute" style="margin-top:4px">' + esc(st.note) + '</div>' : '') + '</div></div>' +
+        '<div class="stage" style="margin-top:8px"><canvas data-ex="' + ex.id + '" data-t0="' + (pl.t0 + (pl.tempo ? pl.lead : 0)) + '"></canvas><div class="cue"></div>' + (pl.tempo ? '<div class="ruler sm" style="margin:0;border-radius:0"><i id="pphase" style="width:0;transition:none"></i></div>' : '') + '</div>' +
+        '<div class="pl-info"><div>' + (st.sec ? '<div class="big" id="pleft">' + Math.ceil(pl.left) + '</div><div class="small mute">saniye</div>' : pl.tempo ? '<div class="big"><span id="prep">0</span><span class="of"> / ' + st.reps + '</span></div><div class="small mute">tekrar' + (pl.tempo.perSide ? ', <span id="pside">1. taraf</span>' : '') + '</div>' : '<div class="big">' + st.reps + '</div><div class="small mute">tekrar' + (st.each ? ', her taraf' : '') + '</div>') + '</div><div style="text-align:right">' + (st.load ? '<span class="pill acc">' + st.load.txt + '</span>' : '') + (st.note ? '<div class="small mute" style="margin-top:4px">' + esc(st.note) + '</div>' : '') + (!st.sec ? '<div><button class="btn ghost sm" data-a="tempotog">Tempo ' + (tempoOn() ? 'açık' : 'kapalı') + '</button></div>' : '') + '</div></div>' +
         (pl.info ? '<ol class="steps" style="margin-top:8px">' + ex.how.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol><ul class="errs">' + ex.err.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<p class="small mute">' + esc(ex.tip || '') + '</p>');
     }
     h += '</div><div class="pf"><button class="round" data-a="pprev" aria-label="Önceki"><span class="cv l"></span></button>' +
-      (st.sec ? '<button class="btn sec2 grow" data-a="ppause">' + (pl.paused ? 'Devam et' : 'Duraklat') + '</button><button class="btn grow" data-a="pnext">' + (rest ? 'Hazırım' : 'Geç') + '</button>' : '<button class="btn grow" data-a="pnext">Set tamam ✓</button>') + '</div></div>';
+      (st.sec ? '<button class="btn sec2 grow" data-a="ppause">' + (pl.paused ? 'Devam et' : 'Duraklat') + '</button><button class="btn grow" data-a="pnext">' + (rest ? 'Hazırım' : 'Geç') + '</button>' : (pl.tempo ? '<button class="btn sec2 grow" data-a="ppause">' + (pl.paused ? 'Devam et' : 'Duraklat') + '</button>' : '') + '<button class="btn grow" data-a="pnext">Set tamam</button>') + '</div></div>';
     el.innerHTML = h;
   }
   function finishWorkout(feel) {
@@ -628,7 +727,7 @@
     adj: v => { const p = P(); p.calAdj = (p.calAdj || 0) + (+v); p.adjDate = L.today(); save(); render(); },
     adjreset: () => { const p = P(); p.calAdj = 0; p.adjDate = null; save(); render(); },
     edit: () => { ui.form = blankForm(P()); render(); window.scrollTo(0, 0); },
-    fs: (v, e, el) => { readForm(); ui.form[el.dataset.k] = el.dataset.k === 'snacks' || el.dataset.k === 'walk' || el.dataset.k === 'eatBack' ? +v : v; keepScroll(render); },
+    fs: (v, e, el) => { readForm(); ui.form[el.dataset.k] = el.dataset.k === 'snacks' || el.dataset.k === 'walk' || el.dataset.k === 'eatBack' || el.dataset.k === 'cheat' ? +v : v; keepScroll(render); },
     fw: (v, e, el) => { readForm(); const d = ui.form.week[+el.dataset.k]; d.on = +v > 0; if (+v) d.min = +v; keepScroll(render); },
     fx: v => { readForm(); const a = ui.form.excl, i = a.indexOf(v); i >= 0 ? a.splice(i, 1) : a.push(v); keepScroll(render); },
     fsave: saveForm,
@@ -642,10 +741,14 @@
     yes: () => { const f = ui.sheet.fn; closeSheet(); f && f(); },
     pnext: () => setStep(ui.player.i + 1),
     pprev: () => setStep(ui.player.i - (ui.player.steps[ui.player.i].kind === 'work' ? 2 : 1)),
-    ppause: () => { ui.player.paused = !ui.player.paused; renderPlayer(); },
+    ppause: () => { const pl = ui.player; pl.paused = !pl.paused; if (pl.paused) hush(); renderPlayer(); },
     padd: () => { ui.player.left += 15; },
     pinfo: () => { ui.player.info = !ui.player.info; renderPlayer(); },
-    pquit: () => openSheet({ type: 'confirm', title: 'Antrenmandan çık', body: 'Antrenman yarıda kalacak ve kaydedilmeyecek.', yes: 'Çık', fn: () => { ui.player = null; awake(false); renderPlayer(); } }),
+    pquit: () => openSheet({ type: 'confirm', title: 'Antrenmandan çık', body: 'Antrenman yarıda kalacak ve kaydedilmeyecek.', yes: 'Çık', fn: () => { ui.player = null; awake(false); hush(); renderPlayer(); } }),
+    voicetog: () => { const v = voice(); v.off = !v.off; save(); if (v.off) hush(); else say('Sesli koç açık', true); renderPlayer(); },
+    tempotog: () => { S.house.tempoOff = !S.house.tempoOff; save(); setStep(ui.player.i); },
+    vset: v => { if (v === 'tempoOff2') { S.house.tempoOff = !S.house.tempoOff; save(); keepScroll(render); return; } const o = voice(); o[v] = !o[v]; save(); if (v === 'off' && !o.off) say('Sesli koç açık. Antrenmanda hareketleri, süreleri ve tekrarları söyleyeceğim.', true); keepScroll(render); },
+    quick: () => { const p = P(), td = L.today(), t = L.schedule(p)[L.dow(td)] || 'fullA'; startPlayer(L.workout(p, t, 10, { quick: true }), td); },
     feel: v => finishWorkout(+v)
   };
   document.addEventListener('change', e => {

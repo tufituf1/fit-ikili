@@ -42,6 +42,8 @@ const LOGIC = (() => {
     let floored = false;
     if (kcal < floor) { kcal = floor; floored = true; }
     const realDef = Math.max(0, tdee - kcal);
+    const baseKcal = kcal, cheatDay = p.cheat ? Math.max(0, Math.round(Math.min(kcal * p.cheat, kcal - floor) / 10) * 10) : 0;
+    kcal -= cheatDay;
     const rate = realDef * 7 / 7700;                           // kg/hafta
     const ref = Math.min(w, 27 * Math.pow(p.height / 100, 2));
     const protein = Math.round((fast ? 2.0 : 1.6) * ref);
@@ -49,7 +51,7 @@ const LOGIC = (() => {
     const carb = Math.max(50, Math.round((kcal - protein * 4 - fat * 9) / 4));
     const weeks = losing && rate > 0.05 ? (w - p.target) / rate : 0;
     const wantRate = losing ? (p.pace === 'azami' ? null : PACE[p.pace] || 0.5) : 0;
-    return { w, bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, protein, fat, carb, rate, weeks, floored, losing, fast, wantRate, walkKcal: Math.round(walkDay), short: losing && (p.pace === 'azami' || rate < wantRate - 0.07),
+    return { w, bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, baseKcal, cheatWeek: cheatDay * 7, protein, fat, carb, rate, weeks, floored, losing, fast, wantRate, walkKcal: Math.round(walkDay), short: losing && (p.pace === 'azami' || rate < wantRate - 0.07),
       water: Math.round(w * 33 / 250), bmi: bmi(w, p.height), eta: weeks ? addDays(today(), Math.round(weeks * 7)) : null };
   }
   /* ABD Donanması formülü ile yağ oranı tahmini (cm) */
@@ -115,14 +117,14 @@ const LOGIC = (() => {
     const kg = ex.load[(p.sex === 'm' ? 0 : 3) + LV[p.level]];
     return kg ? { kg, n: ex.dbn || 2, txt: (ex.dbn === 1 ? '1 × ' : '2 × ') + kg + ' kg' } : null;
   }
-  function workout(p, type, min) {
+  function workout(p, type, min, opt) {
     const T = TYPES[type]; if (!T) return null;
     const lv = LV[p.level], wk = weekNo(p), diff = p.diff || 0;
     const sub = id => id === 'PUSH' ? (lv === 0 || (p.sex === 'f' && lv === 1) ? 'kneepush' : 'pushup') : id === 'BURP' ? (lv === 0 ? 'squat' : 'burpee') : id;
     const sw = id => (p.swapEx && p.swapEx[id] && EX.get(p.swapEx[id])) ? p.swapEx[id] : id;
     const origs = T.pool.map(sub), all = origs.map(sw);
-    const warm = [{ id: 'highknee', sec: 40, note: 'Yavaş tempo' }, { id: 'jack', sec: 40 }, { id: 'squat', sec: 40, note: 'Yarım menzil, yavaş' }];
-    const cool = [{ id: 'fold', sec: 30 }, { id: 'hipflex', sec: 30, note: 'Her taraf 15 sn' }, { id: 'child', sec: 30 }];
+    let warm = [{ id: 'highknee', sec: 40, note: 'Yavaş tempo' }, { id: 'jack', sec: 40 }, { id: 'squat', sec: 40, note: 'Yarım menzil, yavaş' }];
+    let cool = [{ id: 'fold', sec: 30 }, { id: 'hipflex', sec: 30, note: 'Her taraf 15 sn' }, { id: 'child', sec: 30 }];
     if (type !== 'lower') cool.splice(2, 0, { id: 'cobra', sec: 25 });
     const prog = [0, 1, 2, 3][wk % 4];
     const buildCircuit = (n, rounds) => {
@@ -139,6 +141,10 @@ const LOGIC = (() => {
       });
       return finish({ type, title: T.title, focus: T.focus, warm, cool, blocks, circuit: false, week: wk + 1 });
     };
+    if (opt && opt.quick) {   // kısa gün: günün en önemli hareketleri, tek ısınma, tek esneme
+      warm = [{ id: 'jack', sec: 30 }]; cool = [{ id: 'fold', sec: 20 }];
+      const q = T.circuit ? buildCircuit(4, 2) : buildSets(3, 2); q.title += ' (kısa)'; q.quick = true; return q;
+    }
     // istenen süreye en yakın hareket sayısı / set (ya da tur) birleşimini seç
     let best = null, bestScore = 1e9;
     if (T.circuit) { for (let n = 4; n <= all.length; n++) for (let r = 2; r <= 8; r++) { const w = buildCircuit(n, r), sc = Math.abs(w.min - min) + Math.abs(r - 4) * 0.5 + Math.abs(n - 6) * 0.2; if (sc < bestScore) { bestScore = sc; best = w; } } }
@@ -166,7 +172,7 @@ const LOGIC = (() => {
     } else {
       w.blocks.forEach((b, i) => { for (let s = 0; s < b.sets; s++) {
         if (i || s) S.push({ kind: 'rest', sec: b.rest, next: b.id, orig: b.orig }); else S.push({ kind: 'rest', sec: 10, next: b.id, orig: b.orig });
-        S.push({ kind: 'work', phase: 'Ana bölüm', id: b.id, orig: b.orig, sec: b.sec, reps: b.reps, each: b.each, load: b.load, label: 'Hareket ' + (i + 1) + '/' + w.blocks.length + ', Set ' + (s + 1) + '/' + b.sets });
+        S.push({ kind: 'work', phase: 'Ana bölüm', id: b.id, orig: b.orig, sec: b.sec, reps: b.reps, each: b.each, set: s + 1, sets: b.sets, load: b.load, label: 'Hareket ' + (i + 1) + '/' + w.blocks.length + ', Set ' + (s + 1) + '/' + b.sets });
       } });
     }
     w.cool.forEach((x, i) => { S.push({ kind: 'rest', sec: i ? 5 : 10, next: x.id }); S.push({ kind: 'work', phase: 'Soğuma', id: x.id, sec: x.sec, note: x.note, label: 'Esneme ' + (i + 1) + '/' + w.cool.length }); });
@@ -397,6 +403,20 @@ const LOGIC = (() => {
     return { t, burned, add, fromWatch: !!fromWatch, watch: w || null, assumed: Math.round(assumed), kcal: t.kcal + add, protein: t.protein, fat: t.fat, carb: t.carb + Math.round(add / 4) };
   }
 
+  /* Bir günde işaretlenen öğünler + liste dışı yenenler */
+  function dayEaten(p, d, house) {
+    const e = (p.eaten && p.eaten[d]) || {}, ex = (p.extra && p.extra[d]) || [];
+    const rows = Object.keys(e).some(k => e[k]) ? dayPlan(p, d, house).rows.filter(r => e[r.slot]).map(r => r.n) : [];
+    return rows.concat(ex).reduce((a, r) => ({ k: a.k + r.k, p: a.p + r.p, c: a.c + r.c, f: a.f + r.f, n: a.n + 1 }), { k: 0, p: 0, c: 0, f: 0, n: 0 });
+  }
+  /* Haftalık kaçamak bütçesi: günlük hakkı aşan her kalori havuzdan düşer */
+  function weekCheat(p, dateStr, house) {
+    const t = targets(p), mon = monday(dateStr), td = today(); let used = 0, todayOver = 0;
+    if (!t.cheatWeek) return { pool: 0, used: 0, left: 0, todayOver: 0 };
+    for (let i = 0; i < 7; i++) { const d = addDays(mon, i); if (d > td) break; const over = Math.max(0, dayEaten(p, d, house).k - dayBudget(p, d).kcal); used += over; if (d === dateStr) todayOver = over; }
+    return { pool: t.cheatWeek, used: Math.round(used), left: Math.round(t.cheatWeek - used), todayOver: Math.round(todayOver) };
+  }
+
   /* Haftalık özet */
   function weekSummary(p, mon, house) {
     const end = addDays(mon, 6), td = today(), sch = schedule(p), t = targets(p);
@@ -463,6 +483,6 @@ const LOGIC = (() => {
   }
 
   return { iso, today, parse, addDays, dow, monday, daysBetween, DAYS, DAYS_S, fmtDate, targets, bmi, bmiLabel, bodyFat, trend, advice, lastWeight, age,
-    TYPES, schedule, workout, steps, weekNo, loadFor, ACTS, actKcal, dayBudget, alternatives, weekSummary, reminders, FOOD, MEALS, EXCL, dayPlan, shopping, shopAmount, amount, mealTimes, nut, scaleMeal, pick, slotsFor };
+    TYPES, schedule, workout, steps, dayEaten, weekCheat, weekNo, loadFor, ACTS, actKcal, dayBudget, alternatives, weekSummary, reminders, FOOD, MEALS, EXCL, dayPlan, shopping, shopAmount, amount, mealTimes, nut, scaleMeal, pick, slotsFor };
 })();
 if (typeof module !== 'undefined') module.exports = LOGIC;
