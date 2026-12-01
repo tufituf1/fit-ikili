@@ -205,3 +205,39 @@ textarea.inp{height:120px;padding:10px 13px;font-size:13px;font-weight:500;font-
 .rest-bg .cue{background:var(--pine-2)}
 .onb{padding-top:30px}
 .onb h1{margin-bottom:10px}
+
+/* ---- simgeler ---- */
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic .fl{fill:var(--tape);stroke:none}
+.it{width:46px;height:46px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--soft);flex:none}
+.it .ic{width:26px;height:26px}
+.it.y{background:#FFEFAE}.it.b{background:#D7E8F6}.it.r{background:#FAD9D2}.it.g{background:#D6E7DC}
+.it.b .ic .fl{fill:#8CC1EA}.it.r .ic .fl{fill:#F29A8B}
+.mt .ic{width:22px;height:22px;display:block;margin-bottom:3px}
+.meal.eaten .mt{opacity:.55}
+.eyebrow .ic,.nm .ic{width:19px;height:19px}
+.ruler.sm{height:16px;margin:12px 0 0;background-size:100% 6px}.ruler.sm i{background-size:100% 6px}
+/* ---- hareket: yalnızca bir şey değiştiğinde ---- */
+.ruler i,.bar i{transition:width .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes pop{0%{transform:scale(.6)}55%{transform:scale(1.22)}100%{transform:scale(1)}}
+.chk.pop{animation:pop .32s ease-out}
+@keyframes fillup{from{background-size:100% 0}to{background-size:100% 100%}}
+.water button.on{background:linear-gradient(var(--water),var(--water)) 0 100%/100% 100% no-repeat}
+.water button.fill{animation:fillup .45s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#app.enter{animation:enter .22s ease-out}
+@keyframes drop{0%{transform:translateY(-14px);opacity:0}60%{transform:translateY(2px);opacity:1}100%{transform:none}}
+#app.enter .week .today:before{animation:drop .5s .12s ease-out both}
+@keyframes hop{0%{transform:none}45%{transform:translateY(-4px)}100%{transform:none}}
+nav.enter button.on svg{animation:hop .3s ease-out}
+.big.warn{color:var(--red);animation:pop .3s ease-out}
+.rest-bg .big.warn{color:#fff}
+/* antrenman sonu: işaret çizilir, mezura açılır */
+.okmark{width:76px;height:76px;margin:0 auto 14px;fill:var(--tape);stroke:var(--pine);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.okmark path{fill:none;stroke-dasharray:40;stroke-dashoffset:40;animation:draw .5s .35s ease-out forwards}
+.okmark circle{animation:pop .4s ease-out}
+@keyframes draw{to{stroke-dashoffset:0}}
+.donetape{height:22px;margin:0 -24px 22px;overflow:hidden}
+.donetape i{display:block;height:100%;width:100%;background:var(--tape) var(--ticks) 0 100%/100% 8px no-repeat;transform-origin:left;animation:unroll .9s .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes unroll{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.okmark path{stroke-dashoffset:0}}
