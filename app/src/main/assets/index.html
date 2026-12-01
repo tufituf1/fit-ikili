@@ -2174,15 +2174,70 @@ if (typeof module !== 'undefined') module.exports = FOODDB;
   const SAY = { squat: 'Skuat', goblet: 'Goblet skuat', bandsquat: 'Bantlı skuat', sumo: 'Sumo skuat', rdl: 'Romen dedlift', lunge: 'Geri lanç', pushup: 'Şınav', floorpress: 'Yerde göğüs pres', kickback: 'Trayseps kikbek', row: 'Eğilerek rov', curl: 'Baysıps körl', plank: 'Plenk', crunch: 'Mekik', deadbug: 'Ded bag', birddog: 'Börd dog', superman: 'Süpermen', jack: 'Camping cek', burpee: 'Börpi', thruster: 'Trastır' };
   const spk = ex => SAY[ex.id] || ex.name;
   const voice = () => (S.house.voice = S.house.voice || {});
-  function say(text, flush) {
+  function say(text, flush, quick) {
     if (voice().off || !text) return;
+    if (EL.on()) return EL.speak(text, flush, quick);
+    sayLocal(text, flush);
+  }
+  function sayLocal(text, flush) {
     try {
       if (NATIVE && Android.speak) { Android.speak(text, !!flush); return; }
       if (window.speechSynthesis) { if (flush) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'tr-TR'; u.rate = 1.05; speechSynthesis.speak(u); }
     } catch (e) { }
   }
-  function hush() { try { if (NATIVE && Android.stopSpeak) Android.stopSpeak(); else if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } }
+  function hush() { EL.stop(); try { if (NATIVE && Android.stopSpeak) Android.stopSpeak(); else if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } }
   const ttsState = () => { try { return NATIVE && Android.ttsStatus ? Android.ttsStatus() : (window.speechSynthesis ? 1 : 3); } catch (e) { return 3; } };
+  /* ElevenLabs: cümleler senin anahtarınla bir kez üretilir, telefonda saklanır, sonra internetsiz çalınır */
+  const VOICES = [['Dp0YAknMdanx2IOVuLYL', 'Mehmet', 'genç, enerjik'], ['uxXY4QvpsdWFe6Yigtlq', 'Mustafa', 'güçlü, net'], ['W3uaElFBxHYNIC54Z4ty', 'Enes', 'canlı, samimi'], ['D2dHiTSPRx6l2bhKGmyJ', 'Dilara', 'kadın, sıcak']];
+  const EL = (() => {
+    const mem = new Map(), pend = new Map(), q = []; let db = null, dbTried = false, tok = 0, cur = null, err = '', model = 'eleven_v3';
+    const conf = () => (S.house.el = S.house.el || {});
+    const vid = () => conf().voice || VOICES[0][0];
+    const key = t => vid() + '|' + t;
+    const on = () => !!conf().key && !conf().dead;
+    const waiters = [];
+    function open(cb) {
+      if (db || dbTried === 2) return cb(db); waiters.push(cb); if (dbTried) return; dbTried = 1;
+      const fin = d => { db = d; dbTried = 2; waiters.splice(0).forEach(f => f(d)); };
+      try { const r = indexedDB.open('fitikili-ses', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => fin(r.result); r.onerror = () => fin(null); } catch (e) { fin(null); }
+    }
+    const idbGet = k => new Promise(res => open(d => { if (!d) return res(null); try { const r = d.transaction('c').objectStore('c').get(k); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch (e) { res(null); } }));
+    const idbPut = (k, b) => open(d => { if (d) try { d.transaction('c', 'readwrite').objectStore('c').put(b, k); } catch (e) { } });
+    function fetchOne(text, m) {
+      const body = { text, model_id: m }; if (m === 'eleven_v3') body.language_code = 'tr';
+      return fetch('https://api.elevenlabs.io/v1/text-to-speech/' + vid() + '?output_format=mp3_44100_128', { method: 'POST', headers: { 'xi-api-key': conf().key, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg' }, body: JSON.stringify(body) });
+    }
+    function make(text) {
+      return fetchOne(text, model).then(r => (!r.ok && (r.status === 400 || r.status === 422) && model === 'eleven_v3') ? (model = 'eleven_multilingual_v2', fetchOne(text, model)) : r).then(r => {
+        if (!r.ok) { err = r.status === 401 ? 'Anahtar geçersiz ya da Text to Speech izni yok.' : r.status === 429 ? 'ElevenLabs şu an çok istek aldı, biraz sonra tekrar dener.' : r.status === 402 || r.status === 403 ? 'ElevenLabs hesabında kredi ya da yetki yetmiyor.' : 'ElevenLabs hata verdi (' + r.status + ').'; if (r.status === 401) { conf().dead = true; save(); } return null; }
+        err = ''; return r.blob();
+      }).catch(() => { err = 'İnternet yok; kayıtlı cümleler çalınır, yenileri üretilemez.'; return null; });
+    }
+    function get(text) {
+      const k = key(text); if (mem.has(k)) return Promise.resolve(mem.get(k)); if (pend.has(k)) return pend.get(k);
+      const pr = idbGet(k).then(b => b || make(text).then(nb => { if (nb) idbPut(k, nb); return nb; })).then(b => { pend.delete(k); if (!b) return null; const u = URL.createObjectURL(b); mem.set(k, u); return u; });
+      pend.set(k, pr); return pr;
+    }
+    function next() { if (cur || !q.length) return; const a = cur = new Audio(q.shift()); const done = () => { if (cur === a) { cur = null; next(); } }; a.onended = a.onerror = done; const pr = a.play(); if (pr && pr.catch) pr.catch(done); }
+    function stop() { tok++; q.length = 0; if (cur) { try { cur.pause(); } catch (e) { } cur = null; } }
+    /* quick: sayım gibi anlık şeyler; hazır değilse sessiz geçilir, kısa bip yeter */
+    function speak(text, flush, quick) {
+      if (flush) stop(); const my = tok, u = mem.get(key(text));
+      if (u) { q.push(u); return next(); }
+      if (quick) { get(text); return beep(520, 60); }
+      const t0 = Date.now(); get(text).then(url => { if (url && my === tok && Date.now() - t0 < 5000) { q.push(url); next(); } });
+    }
+    /* Antrenmanın bütün cümlelerini sırayla hazırla (aynı anda en çok 2 istek) */
+    function warm(list) {
+      const todo = list.filter((t, i) => t && list.indexOf(t) === i); let i = 0;
+      const run = () => { if (i >= todo.length || !on()) return; get(todo[i++]).then(run); }; run(); run();
+    }
+    return { on, speak, stop, get, warm, conf, vid, err: () => err, reset: () => { conf().dead = false; err = ''; model = 'eleven_v3'; } };
+  })();
+  const TESTLINE = () => 'Merhaba ' + P().name + '. Bugünkü antrenmana hazır mısın?';
+  /* Yedek metnine anahtar girmez */
+  const dump = () => JSON.stringify(S, (k, v) => k === 'el' && v && v.key ? { voice: v.voice } : v);
+
   /* Bir adımın sözle tarifi: "12 tekrar, 10 kiloluk tek dambıl" */
   function describe(st) {
     if (!st) return '';
@@ -2224,12 +2279,12 @@ if (typeof module !== 'undefined') module.exports = FOODDB;
       const bar = $('#pphase'); if (bar) bar.style.width = (ph * 100) + '%';
       if (done !== pl.rep) {
         pl.rep = done;
-        if (done >= inf.total) { say('Tamam', true); setStep(pl.i + 1); }
+        if (done >= inf.total) { say('Tamam.', true); setStep(pl.i + 1); }
         else {
           const side2 = inf.perSide && done >= st.reps, shown = inf.perSide ? (side2 ? done - st.reps : done) : done;
           const num = $('#prep'); if (num) { num.textContent = shown; num.classList.remove('tick'); void num.offsetWidth; num.classList.add('tick'); }
           const sd = $('#pside'); if (sd && inf.perSide) sd.textContent = side2 ? '2. taraf' : '1. taraf';
-          if (done > 0) { if (inf.perSide && done === st.reps) say('Taraf değiştir', true); else if (!voice().noCount) say(NUM[shown] || String(shown), true); else beep(520, 60); }
+          if (done > 0) { if (inf.perSide && done === st.reps) say('Taraf değiştir.', true); else if (!voice().noCount) say(cnt(shown), true, true); else beep(520, 60); }
         }
       }
     }
@@ -2476,7 +2531,20 @@ if (typeof module !== 'undefined') module.exports = FOODDB;
           sw2('noCount', 'Tekrar sayımı', 'Tempo modunda her tekrarı sesli sayar', !v.noCount) +
           sw2('noTips', 'Form ipuçları', 'Dinlenirken sıradaki hareket için bir ipucu ya da sık yapılan hatayı hatırlatır', !v.noTips) +
           sw2('tempoOff2', 'Tempo modu', 'Figür tekrarın hızını belirler, sen ona uyarsın; set kendiliğinden biter', tempoOn()) +
-          (stt === 2 ? '<div class="note" style="margin:10px 0 0">Telefonunda Türkçe konuşma sesi yüklü değil. Ayarlar > Erişilebilirlik > Metin okuma bölümünden Türkçe sesi indir.</div>' : stt === 3 ? '<p class="tiny mute" style="margin-top:8px">Bu cihazda konuşma motoru bulunamadı; uyarı sesleri çalışmaya devam eder.</p>' : '') + '</div>'; }
+          (EL.on() || EL.conf().key ? '' : (stt === 2 ? '<div class="note" style="margin:10px 0 0">Telefonunda Türkçe konuşma sesi yüklü değil. Ayarlar > Erişilebilirlik > Metin okuma bölümünden Türkçe sesi indir.</div>' : stt === 3 ? '<p class="tiny mute" style="margin-top:8px">Bu cihazda konuşma motoru bulunamadı; uyarı sesleri çalışmaya devam eder.</p>' : '') ) + '</div>'; }
+      { const c = EL.conf(), has = !!c.key, e = EL.err();
+        h += '<div class="sec">Profesyonel ses</div><div class="card"><div class="row">' + tile('ses', 'y') + '<div class="grow"><b>ElevenLabs sesi</b><div class="small mute">' + (has ? (c.dead ? 'Anahtar reddedildi' : 'Bağlı, anahtarın sonu ' + esc(c.key.slice(-4))) : 'Bağlı değil, telefonun kendi sesi kullanılıyor') + '</div></div></div>';
+        if (has) {
+          h += '<div class="f" style="margin-top:14px"><label>Koçun sesi</label><div class="seg wrap">' + VOICES.map(v => '<button class="' + (EL.vid() === v[0] ? 'on' : '') + '" data-a="elvoice" data-v="' + v[0] + '">' + v[1] + '<small>' + v[2] + '</small></button>').join('') + '</div></div>' +
+            '<div class="row" style="margin-top:12px"><button class="btn sm grow" data-a="eltest">Sesi dene</button><button class="btn sm sec2" data-a="eldel">Anahtarı kaldır</button></div>' +
+            '<div class="small" id="elmsg" style="margin-top:10px;' + (e ? 'color:var(--red)' : 'color:var(--mute)') + '">' + esc(e || 'Her cümle bir kez üretilip bu telefona kaydedilir; aynı cümle için bir daha kredi harcanmaz ve internetsiz çalınır.') + '</div>';
+        } else {
+          h += '<p class="small mute" style="margin:12px 0 10px">Koç gerçek bir seslendirmen sesiyle konuşur. elevenlabs.io hesabında Developers bölümünden bir API anahtarı oluştur (Text to Speech izni yeterli) ve buraya yapıştır.</p>' +
+            '<input class="inp" id="elkey" type="password" autocomplete="off" placeholder="sk_...">' +
+            '<button class="btn sm" style="margin-top:10px;width:100%" data-a="elsave">Bağlan ve dene</button><div class="small" id="elmsg" style="margin-top:10px;color:var(--red)"></div>' +
+            '<p class="tiny mute" style="margin-top:8px">Anahtar yalnızca bu telefonda durur, yedek metnine yazılmaz.</p>';
+        }
+        h += '</div>'; }
       h += '<div class="sec">Hatırlatmalar</div><div class="card" style="padding-top:6px">' +
         sw('w', 'Antrenman', 'Antrenman günlerinde seçtiğin saatte', r.w ? '<input class="inp" type="time" data-rem="wt" value="' + esc(r.wt || '19:00') + '" style="height:40px;width:130px;margin-top:6px">' : '').replace('border-top:1px solid var(--line)', 'border-top:0') +
         sw('water', 'Su', 'Gün içinde 2 saatte bir' + (rl.length ? ' (' + String(rl[0].h).padStart(2, '0') + ':' + String(rl[0].m).padStart(2, '0') + ' – ' + String(rl[rl.length - 1].h).padStart(2, '0') + ':' + String(rl[rl.length - 1].m).padStart(2, '0') + ')' : '')) +
@@ -2620,7 +2688,7 @@ if (typeof module !== 'undefined') module.exports = FOODDB;
       }
     } else if (s.type === 'export') {
       title = 'Yedek al';
-      body = '<p class="small mute" style="margin-bottom:10px">Aşağıdaki metin tüm verilerinizi içerir. Paylaş ile kendine e-posta/WhatsApp at ya da kopyalayıp bir nota yapıştır.</p><textarea class="inp" id="bk" readonly>' + esc(JSON.stringify(S)) + '</textarea><div class="row" style="margin-top:10px"><button class="btn sm grow" data-a="share">Paylaş / kaydet</button><button class="btn sm sec2 grow" data-a="copy">Kopyala</button></div>';
+      body = '<p class="small mute" style="margin-bottom:10px">Aşağıdaki metin tüm verilerinizi içerir. Paylaş ile kendine e-posta/WhatsApp at ya da kopyalayıp bir nota yapıştır.</p><textarea class="inp" id="bk" readonly>' + esc(dump()) + '</textarea><div class="row" style="margin-top:10px"><button class="btn sm grow" data-a="share">Paylaş / kaydet</button><button class="btn sm sec2 grow" data-a="copy">Kopyala</button></div>';
     } else if (s.type === 'import') {
       title = 'Yedekten yükle';
       body = '<p class="small mute" style="margin-bottom:10px">Yedek metnini aşağıya yapıştır. Mevcut verilerin yerine yedektekiler geçer.</p><textarea class="inp" id="bk" placeholder="{ ... }"></textarea><div id="ierr" class="note" style="display:none;margin-top:10px"></div><button class="btn wide" style="margin-top:10px" data-a="doimport">Yükle</button>';
@@ -2653,21 +2721,40 @@ if (typeof module !== 'undefined') module.exports = FOODDB;
   function startPlayer(w, d) {
     ui.sheet = null; renderSheet();
     ui.player = { w, d, steps: L.steps(w), i: 0, left: 0, paused: false, began: Date.now(), last: Date.now(), done: false, lastBeep: 99 };
-    setStep(0); awake(true);
+    warmVoice(); setStep(0); awake(true);
+  }
+  function lineFor(pl, i) {
+    const st = pl.steps[i];
+    if (st.kind === 'work') {
+      const ex = EX.get(st.id), last = st.sets > 1 && st.set === st.sets, tempo = !st.sec && tempoOn();
+      return (last ? 'Son set. ' : '') + spk(ex) + '. ' + (st.sec ? st.sec + ' saniye. Başla.' : (tempo ? 'Figürle aynı tempoda. Başla.' : describe(st) + '. Başla.'));
+    }
+    const ex = EX.get(st.next), nx = pl.steps[i + 1];
+    return (i === 0 ? 'Hazırlan. İlk hareket: ' : st.sec + ' saniye dinlen. Sıradaki: ') + spk(ex) + ', ' + describe(nx) + '.' + (nx && nx.reps ? tipFor(ex, i) : '');
+  }
+  const cnt = n => { const w = NUM[n] || String(n); return w[0].toLocaleUpperCase('tr') + w.slice(1) + '.'; };
+  const byeLine = () => 'Antrenman bitti. Eline sağlık, ' + P().name + '.';
+  function warmVoice() {
+    const pl = ui.player; if (!pl || !EL.on() || voice().off) return;
+    const out = []; let mx = 0;
+    pl.steps.forEach((st, i) => { out.push(lineFor(pl, i)); if (st.kind === 'work') { if (st.reps) mx = Math.max(mx, st.reps); else if (st.sec >= 20) out.push(tipFor(EX.get(st.id), i).trim()); } });
+    out.splice(2, 0, 'Tamam.', 'Taraf değiştir.');
+    if (tempoOn() && !voice().noCount) for (let n = 1; n < mx; n++) out.splice(3 + n, 0, cnt(n));
+    out.push('Yarısı bitti.', 'Son on saniye.', byeLine());
+    EL.warm(out);
   }
   function setStep(i) {
-    const pl = ui.player; if (i >= pl.steps.length) { pl.done = true; pl.tempo = null; awake(false); beep(880, 500); buzz(400); say('Antrenman bitti. Eline sağlık, ' + P().name + '.', true); renderPlayer(); return; }
+    const pl = ui.player; if (i >= pl.steps.length) { pl.done = true; pl.tempo = null; awake(false); beep(880, 500); buzz(400); say(byeLine(), true); renderPlayer(); return; }
     pl.i = Math.max(0, i); const st = pl.steps[pl.i]; pl.left = st.sec || 0; pl.last = Date.now(); pl.lastBeep = 99; pl.info = false;
-    pl.t0 = animT; pl.rep = -1; pl.half = pl.ten = false; pl.tipAt = 0; pl.tempo = null; pl.lead = 0; pl.said = (pl.said || 0) + 1;
+    pl.t0 = animT; pl.rep = -1; pl.half = pl.ten = false; pl.tipAt = 0; pl.tempo = null; pl.lead = 0;
     if (st.kind === 'work') {
       beep(660, 180); buzz(80);
       const ex = EX.get(st.id), last = st.sets > 1 && st.set === st.sets;
-      if (!st.sec && tempoOn()) { pl.tempo = tempoInfo(st); pl.lead = 2.2; }   // "başla" dedikten sonra saymaya geç
-      say((last ? 'Son set. ' : '') + spk(ex) + '. ' + (st.sec ? st.sec + ' saniye. Başla.' : (pl.tempo ? 'Figürle aynı tempoda. Başla.' : describe(st) + '. Başla.')), true);
+      if (!st.sec && tempoOn()) { pl.tempo = tempoInfo(st); pl.lead = EL.on() ? 3.4 : 2.2; }   // "başla" dedikten sonra saymaya geç
+      say(lineFor(pl, pl.i), true);
       if (st.sec && st.sec >= 20) pl.tipAt = Date.now() + 5000;
     } else {
-      const ex = EX.get(st.next), nx = pl.steps[pl.i + 1];
-      say((pl.i === 0 ? 'Hazırlan. İlk hareket: ' : st.sec + ' saniye dinlen. Sıradaki: ') + spk(ex) + ', ' + describe(nx) + '.' + (nx && nx.reps ? tipFor(ex, pl.said) : ''), true);
+      say(lineFor(pl, pl.i), true);
     }
     renderPlayer();
   }
@@ -2681,9 +2768,9 @@ if (typeof module !== 'undefined') module.exports = FOODDB;
     if (el) { el.textContent = Math.max(0, sh); el.classList.toggle('warn', sh <= 3 && sh >= 1); }
     if (sh <= 3 && sh >= 1 && sh < pl.lastBeep) { pl.lastBeep = sh; beep(440, 110); }
     if (st.kind === 'work') {
-      if (pl.tipAt && now > pl.tipAt) { pl.tipAt = 0; say(tipFor(EX.get(st.id), pl.said).trim(), false); }
-      if (st.sec >= 30 && !pl.half && pl.left <= st.sec / 2) { pl.half = true; say('Yarısı bitti', false); }
-      if (st.sec >= 40 && !pl.ten && pl.left <= 10.3) { pl.ten = true; say('Son on saniye', true); }
+      if (pl.tipAt && now > pl.tipAt) { pl.tipAt = 0; say(tipFor(EX.get(st.id), pl.i).trim(), false); }
+      if (st.sec >= 30 && !pl.half && pl.left <= st.sec / 2) { pl.half = true; say('Yarısı bitti.', false); }
+      if (st.sec >= 40 && !pl.ten && pl.left <= 10.3) { pl.ten = true; say('Son on saniye.', true); }
     }
     if (pl.left <= 0) setStep(pl.i + 1);
   }
@@ -2829,9 +2916,9 @@ if (typeof module !== 'undefined') module.exports = FOODDB;
     fcancel: () => { ui.form = null; if (!P()) S.active = S.profiles[0] ? 0 : 1; render(); },
     export: () => openSheet({ type: 'export' }),
     import: () => openSheet({ type: 'import' }),
-    share: () => { const t = JSON.stringify(S); if (NATIVE) Android.share(t); else if (navigator.share) navigator.share({ text: t }).catch(() => { }); else A.copy(); },
+    share: () => { const t = dump(); if (NATIVE) Android.share(t); else if (navigator.share) navigator.share({ text: t }).catch(() => { }); else A.copy(); },
     copy: () => { const b = $('#bk'); b.select(); try { document.execCommand('copy'); } catch (e) { } },
-    doimport: () => { try { const o = JSON.parse($('#bk').value.trim()); if (!o || !Array.isArray(o.profiles)) throw 0; const n = norm(o); if (!n.profiles[0] && !n.profiles[1]) throw 0; S = n; save(); closeSheet(); ui.tab = 'bugun'; render(); } catch (e) { const er = $('#ierr'); er.textContent = 'Bu metin geçerli bir yedek değil. Tamamını kopyaladığından emin ol.'; er.style.display = 'block'; } },
+    doimport: () => { try { const o = JSON.parse($('#bk').value.trim()); if (!o || !Array.isArray(o.profiles)) throw 0; const n = norm(o); if (!n.profiles[0] && !n.profiles[1]) throw 0; const k0 = (S.house.el || {}).key; S = n; if (k0) { S.house.el = S.house.el || {}; S.house.el.key = k0; } save(); closeSheet(); ui.tab = 'bugun'; render(); } catch (e) { const er = $('#ierr'); er.textContent = 'Bu metin geçerli bir yedek değil. Tamamını kopyaladığından emin ol.'; er.style.display = 'block'; } },
     wipe: () => openSheet({ type: 'confirm', title: 'Profili sil', body: P().name + ' profilinin tüm verileri (tartılar, ölçüler, antrenman geçmişi) kalıcı olarak silinecek.', yes: 'Sil', fn: () => { PH.list.filter(x => x.pi === S.active).forEach(x => PH.del(x.id)); S.profiles[S.active] = null; if (S.profiles[1 - S.active]) S.active = 1 - S.active; save(); ui.tab = 'bugun'; render(); } }),
     yes: () => { const f = ui.sheet.fn; closeSheet(); f && f(); },
     pnext: () => setStep(ui.player.i + 1),
@@ -2840,8 +2927,14 @@ if (typeof module !== 'undefined') module.exports = FOODDB;
     padd: () => { ui.player.left += 15; },
     pinfo: () => { ui.player.info = !ui.player.info; renderPlayer(); },
     pquit: () => openSheet({ type: 'confirm', title: 'Antrenmandan çık', body: 'Antrenman yarıda kalacak ve kaydedilmeyecek.', yes: 'Çık', fn: () => { ui.player = null; awake(false); hush(); renderPlayer(); } }),
+    elsave: () => { const k = ($('#elkey').value || '').trim(), m = $('#elmsg'); if (k.length < 20) { m.textContent = 'Anahtarın tamamını yapıştır.'; return; }
+      const c = EL.conf(); c.key = k; EL.reset(); voice().off = false; save(); m.style.color = 'var(--mute)'; m.textContent = 'Deneniyor...';
+      EL.get(TESTLINE()).then(u => { if (u) { EL.speak(TESTLINE(), true); keepScroll(render); } else { const er = EL.err(); delete c.key; c.dead = false; save(); m.style.color = 'var(--red)'; m.textContent = er || 'Bağlanılamadı.'; } }); },
+    eltest: () => { const m = $('#elmsg'); EL.reset(); save(); m.style.color = 'var(--mute)'; m.textContent = 'Hazırlanıyor...'; EL.get(TESTLINE()).then(u => { if (u) { EL.speak(TESTLINE(), true); m.textContent = 'Çalıyor.'; } else { m.style.color = 'var(--red)'; m.textContent = EL.err() || 'Ses alınamadı.'; } }); },
+    elvoice: v => { EL.conf().voice = v; save(); keepScroll(render); A.eltest(); },
+    eldel: () => openSheet({ type: 'confirm', title: 'Anahtarı kaldır', body: 'ElevenLabs bağlantısı kesilir, koç telefonun kendi sesine döner. Kaydedilmiş cümleler telefonda kalır.', yes: 'Kaldır', fn: () => { EL.stop(); S.house.el = { voice: EL.vid() }; save(); render(); } }),
     voicetog: () => { const v = voice(); v.off = !v.off; save(); if (v.off) hush(); else say('Sesli koç açık', true); renderPlayer(); },
-    tempotog: () => { S.house.tempoOff = !S.house.tempoOff; save(); setStep(ui.player.i); },
+    tempotog: () => { S.house.tempoOff = !S.house.tempoOff; save(); warmVoice(); setStep(ui.player.i); },
     vset: v => { if (v === 'tempoOff2') { S.house.tempoOff = !S.house.tempoOff; save(); keepScroll(render); return; } const o = voice(); o[v] = !o[v]; save(); if (v === 'off' && !o.off) say('Sesli koç açık. Antrenmanda hareketleri, süreleri ve tekrarları söyleyeceğim.', true); keepScroll(render); },
     quick: () => { const p = P(), td = L.today(), t = L.schedule(p)[L.dow(td)] || 'fullA'; startPlayer(L.workout(p, t, 10, { quick: true }), td); },
     feel: v => finishWorkout(+v)
