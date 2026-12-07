@@ -7,8 +7,8 @@ android {
         applicationId 'com.fitikili.app'
         minSdk 24
         targetSdk 34
-        versionCode 12
-        versionName '2.4'
+        versionCode 13
+        versionName '2.5'
     }
     // Sabit imza: güncellemeleri verileri silmeden üstüne kurabilmek için hep aynı anahtar kullanılır.
     signingConfigs {

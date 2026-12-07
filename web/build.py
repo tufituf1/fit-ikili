@@ -10,7 +10,7 @@ html = '''<!doctype html>
 <title>Fit İkili</title>
 <style>%s%s</style></head>
 <body><div id="app"></div><nav id="nav"></nav><div id="sheet"></div><div id="player"></div>
-<script>%s</script></body></html>''' % (fonts, s.joinpath('style.css').read_text(), '\n'.join(s.joinpath(f).read_text() for f in ['rig.js','exercises.js','logic.js','foods.js','app.js']))
+<script>%s</script><script>%s</script><script>%s</script></body></html>''' % (fonts, s.joinpath('style.css').read_text(), s.joinpath('rig.js').read_text(), pathlib.Path('vendor/rig3d.js').read_text(), '\n'.join(s.joinpath(f).read_text() for f in ['exercises.js','logic.js','foods.js','app.js']))
 out = pathlib.Path('../app/src/main/assets'); out.mkdir(parents=True, exist_ok=True)
 (out / 'index.html').write_text(html)
 print(len(html)//1024, 'KB')

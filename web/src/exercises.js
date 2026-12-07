@@ -252,8 +252,237 @@ const EX = (() => {
       { props: { mat: [100, 170] }, mus: ['quads'], musTxt: 'Kalça önü, ön bacak', how: ['Bir dizini yere koy, diğer ayağın önde 90°.', 'Kalçanı öne doğru it, arka bacağın kasık bölgesinde gerilme hisset.', 'Kollarını yukarı uzat, kuyruk sokumunu içeri al.', 'Her taraf 30 sn.'], err: ['Belden aşırı kavis', 'Ön dizin ayak parmağını çok geçmesi'], tip: 'Uzun süre oturanlar için en değerli esneme.' });
   })();
 
+
+  /* ---------- YENİ HAREKETLER (v2.5) ---------- */
+  (() => {
+    const ST = { hip: [200, 156], torso: 178, hd: 178, aN: [2, 5], lN: T0 };
+    const ext = (a, b) => Object.assign({}, a, b);
+    // --- bacak & kalça ---
+    const bt = { hip: [208, 162], torso: 176, hd: 178, aN: [2, 5], lN: { t: [238, 244], b: 1 }, lF: { t: [132, 204], b: 1 }, fF: -90 };
+    const bb = { hip: [196, 200], torso: 170, hd: 174, aN: [2, 5], lN: { t: [238, 244], b: 1 }, lF: { t: [132, 204], b: 1 }, fF: -90 };
+    def({ id: 'splitsquat', name: 'Bulgar Split Squat', sub: 'Arka ayak koltukta', cat: 'alt', view: 'side', mus: ['quads', 'glutes'], musTxt: 'Ön bacak, kalça, denge', props: { db: 'both', dbRot: 'h', box: [80, 70, 46] }, trace: 'hip', type: 'reps', each: 1, load: [5, 10, 10, 2, 5, 5], dbn: 2, k: 1.25,
+      frames: [F(bt, 1.1, 'Öndeki topuktan iterek kalk', 'out', 1), F(bb, 1.7, 'Dümdüz aşağı in', 'in'), F(bb, 0.3, 'Altta dengeni koru', 'hold')],
+      how: ['Koltuğa ya da sağlam bir sandalyeye sırtını dön, bir adım önünde dur.', 'Bir ayağının üstünü arkadaki koltuğa koy.', 'Öndeki bacağın dizi 90° olana kadar dümdüz aşağı in.', 'Öndeki topuktan iterek kalk. Tekrarları bitirip bacak değiştir.'],
+      err: ['Ön ayağı koltuğa çok yakın koymak', 'Ön dizin içe kaçması', 'Arka bacaktan itmek'],
+      tip: 'Tek bacak çalıştığı için 5 kg ile bile çift bacak squattan daha zorlayıcıdır.' });
+    const sl = (x, y, nb) => ({ hip: [x, y], torso: nb ? 174 : 180, aN: { t: [x + 3, y - 44], b: 1 }, lN: { t: [252, 244], b: 1 }, lF: { t: [150, 244], b: 1 } });
+    def({ id: 'sidelunge', name: 'Yan Lunge', sub: 'Dambıl göğüste', cat: 'alt', view: 'front', mus: ['quads', 'glutes'], musTxt: 'İç bacak, kalça, ön bacak', props: { db: 'one', dbRot: 'v' }, trace: 'hip', type: 'reps', each: 1, load: [10, 10, 10, 5, 5, 10], dbn: 1, k: 1.15,
+      frames: [F(sl(201, 164), 1.1, 'Topuktan iterek ortaya dön', 'out', 1), F(sl(224, 198, 1), 1.6, 'Kalçayı geriye vererek yana otur', 'in'), F(sl(224, 198, 1), 0.3, 'Diğer bacak düz kalsın', 'hold')],
+      how: ['Ayakları geniş aç, dambılı göğsünde dik tut.', 'Bir dizini bükerek kalçanı o tarafa ve geriye doğru oturt.', 'Diğer bacak düz kalır, iki ayak tabanı da yerde.', 'Bükülü bacağın topuğundan iterek ortaya dön.'],
+      err: ['Bükülü dizin ayak ucunu çok geçmesi', 'Topuğun kalkması', 'Sırtın yuvarlanması'],
+      tip: 'İç bacağı ve kalçayı, düz squatın yetmediği açıdan çalıştırır.' });
+    const st1 = { hip: [200, 156], torso: 178, hd: 178, aN: [2, 4], lN: { t: [204, 244], b: 1 }, lF: [1, -1], fF: 90 };
+    const st2 = { hip: [190, 160], torso: 100, hd: 104, aN: [0, 0], lN: { t: [202, 244], b: 1 }, lF: [-82, -84], fF: -4 };
+    def({ id: 'sldl', name: 'Tek Bacak Romen Deadlift', sub: 'Dambıl', cat: 'alt', view: 'side', mus: ['hams', 'glutes'], musTxt: 'Arka bacak, kalça, denge', props: { db: 'both', dbRot: 'h' }, trace: 'haN', type: 'reps', each: 1, load: [5, 10, 10, 2, 5, 5], dbn: 2, k: 1.1,
+      frames: [F(st1, 1.2, 'Kalçayı öne iterek doğrul', 'out', 1), F(st2, 2.0, 'Gövde öne, arka bacak geriye: tek çizgi', 'in'), F(st2, 0.3, 'Destek bacağında gerginliği hisset', 'hold')],
+      how: ['Bir bacağının üstünde dur, dizi hafif bükülü.', 'Gövdeni öne eğerken diğer bacağını düz şekilde geriye kaldır; ikisi tek bir çizgi gibi hareket etsin.', 'Dambıllar yere doğru sarksın, kalçan yere paralel kalsın.', 'Destek bacağının kalçasını sıkarak doğrul.'],
+      err: ['Kalçanın yana açılması', 'Sırtın yuvarlanması', 'Destek dizini kilitlemek'],
+      tip: 'Denge zorsa arka ayağın parmak ucunu yere hafifçe değdirerek yap.' });
+    const hd = { hip: [168, 236], sh: [126, 203], aN: { t: [172, 230], b: -1 }, lN: { t: [236, 244], b: 1 } };
+    const hu = { hip: [184, 205], sh: [126, 201], hd: 250, aN: { t: [188, 199], b: -1 }, lN: { t: [236, 244], b: 1 } };
+    def({ id: 'hipthrust', name: 'Kalça İtişi', sub: 'Hip Thrust, sırt koltukta', cat: 'alt', view: 'side', cam: [40, 60, 300], mus: ['glutes', 'hams'], musTxt: 'Kalça, arka bacak', props: { db: 'one', dbRot: 'h', box: [62, 66, 46] }, trace: 'hip', type: 'reps', load: [10, 10, 10, 5, 10, 10], dbn: 1, k: 0.95,
+      frames: [F(hu, 1.0, 'Topuklardan it, kalçayı kaldır', 'out', 1), F(hu, 0.8, 'Üstte kalçayı 1 sn sık', 'hold', 1), F(hd, 1.5, 'Kontrollü in', 'in')],
+      how: ['Sırtının üst kısmını (kürek kemiklerinin altı) koltuğun kenarına yasla.', 'Dizler bükülü, ayaklar yerde. Dambılı kasığının üstünde iki elinle tut.', 'Topuklarından iterek kalçanı omuzlarla diz arasında düz bir çizgi olana kadar kaldır.', 'Üstte kalçanı sık, çeneni hafif göğsüne al. Kontrollü in.'],
+      err: ['Belden kavis yapmak', 'Ayakları kalçaya çok yakın ya da uzak koymak', 'Üstte kalçayı sıkmadan inmek'],
+      tip: 'Kalça köprüsünün daha güçlü sürümü; kalça için en etkili ev hareketlerinden.' });
+    const sw1 = { hip: [184, 160], torso: 112, hd: 122, aN: [-24, -18], lN: { t: [206, 244], b: 1 } };
+    const sw2 = { hip: [201, 155], torso: 181, hd: 179, aN: [92, 94], lN: { t: [204, 244], b: 1 } };
+    def({ id: 'swing', name: 'Dambıl Swing', sub: 'İki elle tek dambıl', cat: 'alt', view: 'side', mus: ['glutes', 'hams', 'lowback'], musTxt: 'Kalça, arka bacak, kalp-dolaşım', props: { db: 'one', dbRot: 'v' }, trace: 'haN', type: 'reps', load: [10, 10, 10, 5, 10, 10], dbn: 1, k: 1.6,
+      frames: [F(sw2, 0.55, 'Kalçayı patlayıcı biçimde öne it', 'out', 1, 'out'), F(sw2, 0.15, 'Göğüs hizası, kollar gevşek', 'hold', 1), F(sw1, 0.6, 'Dambıl bacakların arasına, kalça geriye', 'in', 0, 'in')],
+      how: ['Ayaklar omuzdan geniş, dambılı bir ucundan iki elinle tut.', 'Kalçanı geriye verip dambılı bacaklarının arasından geriye salla.', 'Kalçanı hızla öne iterek dambılı göğüs hizasına kadar fırlat; kollar sadece taşır.', 'Dambıl düşerken kalçanı yeniden geriye ver.'],
+      err: ['Kollarla kaldırmak', 'Squat gibi dizleri çok bükmek', 'Üstte belden geriye yaslanmak'],
+      tip: 'Güç kalçadan gelir; doğru yapınca kısa sürede nabzı yükseltir.' });
+    const dk0 = { hip: [192, 192], sh: [251.2, 182.1], hd: 100, aN: [0, 0], aF: [0, 0], lN: [0, -90], lF: [0, -90] };
+    const dk1 = { hip: [192, 190], sh: [251.2, 182.1], hd: 100, aN: [0, 0], aF: [0, 0], lN: [-104, -182], lF: [0, -90], fN: -90 };
+    def({ id: 'donkey', name: 'Geriye Tekme', sub: 'Donkey kick, dört ayak', cat: 'alt', view: 'side', cam: [66, 52, 290], mus: ['glutes'], musTxt: 'Kalça', props: { mat: [120, 160] }, trace: 'anN', type: 'reps', each: 1, load: null, k: 0.6,
+      frames: [F(dk1, 0.9, 'Topuğu tavana it', 'out', 1), F(dk1, 0.5, 'Kalçayı sık', 'hold', 1), F(dk0, 1.2, 'Dizi kalçanın altına getir', 'in')],
+      how: ['Dört ayak üzerine gel: eller omuz, dizler kalça altında.', 'Bir dizini 90° bükülü tutarak topuğunu tavana doğru it.', 'Uyluk yere paralel olunca dur, kalçanı sık.', 'Belini çukurlaştırmadan kontrollü in. Tekrarları bitirip taraf değiştir.'],
+      err: ['Belin çukurlaşması', 'Bacağı savurmak', 'Kalçanın yana dönmesi'],
+      tip: 'Hareket küçük ama kalçayı tek başına çalıştırır; yavaş yap.' });
+    // --- üst vücut ---
+    const hm1 = { hip: [200, 156], torso: 178, aN: [3, 8], lN: T0 }, hm2 = { hip: [200, 156], torso: 178, aN: [6, 150], lN: T0 };
+    def({ id: 'hammer', name: 'Çekiç Curl', sub: 'Hammer Curl, avuçlar içe', cat: 'ust', view: 'side', mus: ['biceps'], musTxt: 'Ön kol, pazı, bilek', props: { db: 'both', dbRot: 'arm', grip: 'hammer' }, trace: 'haN', type: 'reps', load: [5, 10, 10, 2, 5, 5], dbn: 2, k: 0.75,
+      frames: [F(hm2, 1.0, 'Başparmaklar yukarı, omuza kıvır', 'out', 1), F(hm2, 0.3, 'Üstte sık', 'hold', 1), F(hm1, 1.7, 'Yavaşça tam aç', 'in')],
+      how: ['Dik dur, dambıllar yanlarda, avuçlar birbirine baksın.', 'Dirsekleri gövdene yapıştır.', 'Avuç yönünü değiştirmeden dambılları omuzlarına doğru kıvır.', 'Kontrollü indir, kolu tam aç.'],
+      err: ['Belden sallanmak', 'Dirseklerin öne kayması'],
+      tip: 'Normal curlden biraz daha ağır taşınır; ön kol ve tutuş gücünü de geliştirir.' });
+    const oe1 = { hip: [200, 156], torso: 178, hd: 176, aN: [174, 178], lN: T0 }, oe2 = { hip: [200, 156], torso: 178, hd: 176, aN: [170, -28], lN: T0 };
+    def({ id: 'ohext', name: 'Baş Üstü Triceps', sub: 'Tek dambıl, iki elle', cat: 'ust', view: 'side', cam: [40, 16, 320], mus: ['triceps'], musTxt: 'Arka kol', props: { db: 'one', dbRot: 'v' }, trace: 'haN', type: 'reps', load: [10, 10, 10, 5, 5, 10], dbn: 1, k: 0.75,
+      frames: [F(oe1, 1.0, 'Kolları baş üstünde düzleştir', 'out', 1), F(oe2, 1.7, 'Dambılı başın arkasına indir', 'in'), F(oe2, 0.25, 'Arka kolda gerginlik', 'hold')],
+      how: ['Dambılı bir ucundan iki elinle kavra, baş üstüne kaldır.', 'Dirseklerin tavana baksın ve kulaklarına yakın kalsın.', 'Yalnızca dirsekten bükerek dambılı başının arkasına indir.', 'Arka kolunu sıkarak tekrar düzleştir.'],
+      err: ['Dirseklerin yana açılması', 'Belden geriye kavis yapmak'],
+      tip: 'Belin kavisleniyorsa oturarak yap, karnını sık.' });
+    const fr1 = { hip: [200, 156], torso: 179, aN: [4, 6], lN: T0 }, fr2 = { hip: [200, 156], torso: 179, aN: [88, 92], lN: T0 };
+    def({ id: 'frontraise', name: 'Öne Kaldırış', sub: 'Front Raise', cat: 'ust', view: 'side', mus: ['shoulders'], musTxt: 'Ön omuz', props: { db: 'both', dbRot: 'h' }, trace: 'haN', type: 'reps', load: [5, 5, 10, 2, 2, 5], dbn: 2, k: 0.8,
+      frames: [F(fr2, 1.1, 'Omuz hizasına kaldır', 'out', 1), F(fr2, 0.3, 'Kısa dur', 'hold', 1), F(fr1, 1.8, 'Yavaşça indir', 'in')],
+      how: ['Dik dur, dambıllar uylukların önünde.', 'Kollar neredeyse düz, dambılları önden omuz hizasına kaldır.', 'Gövdeni sallama; omuzlar aşağıda kalsın.', 'İnişi 2-3 saniyede yap.'],
+      err: ['Geriye yaslanarak hız almak', 'Omuz hizasının çok üstüne çıkmak'],
+      tip: 'Hafif ağırlık yeter; ön omuz zaten şınav ve preste çalışıyor.' });
+    const pk1 = { hip: [190, 160], sh: [232, 204], aN: { t: [272, 246], b: -1 }, lN: { t: [154, 242], b: 1 }, fN: 60 };
+    const pk2 = { hip: [200, 166], sh: [246, 214], aN: { t: [272, 246], b: -1 }, lN: { t: [154, 242], b: 1 }, fN: 60 };
+    def({ id: 'pikepush', name: 'Pike Şınav', sub: 'Omuz için ters V', cat: 'ust', view: 'side', cam: [60, 30, 300], mus: ['shoulders', 'triceps'], musTxt: 'Omuz, arka kol', trace: 'S', type: 'reps', load: null, k: 1.0,
+      frames: [F(pk1, 1.0, 'Yeri iterek kalk', 'out', 1), F(pk2, 1.6, 'Başı ellerin önüne doğru indir', 'in'), F(pk2, 0.25, 'Kısa dur', 'hold')],
+      how: ['Şınav pozisyonundan kalçanı yukarı kaldır: vücudun ters V olsun.', 'Eller omuz genişliğinde, ayaklar yakın.', 'Dirsekleri bükerek başını ellerinin önünde yere doğru indir.', 'Yeri iterek kalk. Kalça yukarıda kalır.'],
+      err: ['Kalçanın düşüp normal şınava dönmesi', 'Dirseklerin yana açılması'],
+      tip: 'Ayaklarını bir basamağa koyarsan zorlaşır.' });
+    const po1 = { hip: [182, 238], sh: [122, 238], hd: 270, aN: [178, 180], lN: { t: [236, 244], b: 1 } };
+    const po2 = { hip: [182, 238], sh: [122, 238], hd: 270, aN: [258, 256], lN: { t: [236, 244], b: 1 } };
+    def({ id: 'pullover', name: 'Pullover', sub: 'Yerde, tek dambıl', cat: 'ust', view: 'side', cam: [40, 60, 290], mus: ['back', 'chest'], musTxt: 'Sırt (kanat), göğüs', props: { db: 'one', dbRot: 'v', mat: [70, 200] }, trace: 'haN', type: 'reps', load: [10, 10, 10, 5, 5, 10], dbn: 1, k: 0.85,
+      frames: [F(po1, 1.1, 'Kolları göğsün üstüne getir', 'out', 1), F(po2, 1.8, 'Kollar hafif bükülü, başın arkasına indir', 'in'), F(po2, 0.25, 'Kanat kaslarında gerilme', 'hold')],
+      how: ['Sırtüstü yat, dizler bükülü. Dambılı iki elinle göğsünün üstünde tut.', 'Dirsekler hafif bükülü kalsın.', 'Dambılı yay çizerek başının arkasına, yere yaklaşana kadar indir.', 'Sırt ve göğüsle çekerek aynı yoldan geri getir.'],
+      err: ['Belin yerden kalkması', 'Dirsekleri çok bükmek (triceps hareketine döner)'],
+      tip: 'Yerde yapınca omuz güvenli bir açıda durur.' });
+    const ar1 = { hip: [186, 160], torso: 104, hd: 118, aN: [0, 2], aF: { t: [278, 196], b: -1 }, lN: { t: [214, 244], b: 1 }, lF: { t: [168, 244], b: 1 } };
+    const ar2 = { hip: [186, 160], torso: 104, hd: 118, aN: [-74, 6], aF: { t: [278, 196], b: -1 }, lN: { t: [214, 244], b: 1 }, lF: { t: [168, 244], b: 1 } };
+    def({ id: 'onearmrow', name: 'Tek Kol Row', sub: 'Elin koltukta', cat: 'ust', view: 'side', mus: ['back', 'biceps'], musTxt: 'Sırt, arka omuz, ön kol', props: { db: 'near', dbRot: 'h', box: [262, 72, 52] }, trace: 'haN', type: 'reps', each: 1, load: [10, 10, 10, 5, 10, 10], dbn: 1, k: 0.95,
+      frames: [F(ar2, 1.0, 'Dirseği kalçana doğru çek', 'out', 1), F(ar2, 0.4, 'Kürek kemiğini sık', 'hold', 1), F(ar1, 1.6, 'Kolu yavaşça uzat', 'in')],
+      how: ['Bir elini koltuğa ya da sandalyeye daya, sırtın yere paralele yakın ve düz.', 'Diğer elinle dambılı omzunun altında sarkıt.', 'Dirseğini gövdene yakın tutarak kalçana doğru çek.', 'Kürek kemiğini sık, yavaşça indir. Tekrarları bitirip taraf değiştir.'],
+      err: ['Gövdeyi döndürerek çekmek', 'Omzu kulağa çekmek'],
+      tip: 'Destek aldığın için iki kollu rowdan daha ağır çalışabilirsin.' });
+    const bd1 = { hip: [162, 202], torso: 182, hd: 180, aN: { t: [150, 206], b: 1 }, lN: { t: [226, 244], b: 1 } };
+    const bd2 = { hip: [164, 232], torso: 184, hd: 182, aN: { t: [150, 206], b: 1 }, lN: { t: [226, 244], b: 1 } };
+    def({ id: 'benchdip', name: 'Koltuk Dips', sub: 'Eller arkada', cat: 'ust', view: 'side', mus: ['triceps', 'chest'], musTxt: 'Arka kol, göğüs, ön omuz', props: { box: [88, 66, 46] }, trace: 'S', type: 'reps', load: null, k: 0.85,
+      frames: [F(bd1, 1.0, 'Avuçlarla iterek kollarını düzleştir', 'out', 1), F(bd2, 1.6, 'Dirsekleri geriye bükerek in', 'in'), F(bd2, 0.2, 'Kısa dur', 'hold')],
+      how: ['Koltuğun kenarına otur, ellerini kalçanın yanına koy, parmaklar öne baksın.', 'Kalçanı öne kaydır; dizler bükülü, ayaklar yerde.', 'Dirseklerini geriye bükerek kalçanı yere doğru indir, üst kol yere paralele yakın olsun.', 'Avuçlarınla iterek kalk.'],
+      err: ['Dirseklerin yana açılması', 'Kalçanın koltuktan uzaklaşması', 'Omuzları kulaklara çekmek'],
+      tip: 'Bacakları düzleştirdikçe zorlaşır. Omzunda ağrı olursa bu hareketi değiştir.' });
+    // --- karın ---
+    const sp = y => ({ hip: [180, y], sh: [236, y - 18], aN: [0, 90], aF: [180, 180], lN: { t: [96, 244], b: 1 }, lF: { t: [96, 236], b: 1 } });
+    def({ id: 'sideplank', name: 'Yan Plank', sub: 'Ön kol üzerinde', cat: 'core', view: 'front', cam: [40, 40, 300], mus: ['abs'], musTxt: 'Yan karın, bel, omuz', props: { mat: [70, 230] }, type: 'time', each: 1, load: null, k: 0.9,
+      frames: [F(sp(214), 2.2, 'Kalçayı yukarıda tut', 'out', 1), F(sp(211), 2.2, 'Düzenli nefes al', 'in', 1)],
+      how: ['Yan yat, dirseğin omzunun tam altında.', 'Ayakları üst üste koy, kalçanı kaldırarak baştan ayağa düz bir çizgi ol.', 'Üst kolunu tavana uzat ya da beline koy.', 'Süre bitince öbür tarafa geç.'],
+      err: ['Kalçanın aşağı sarkması', 'Gövdenin öne ya da arkaya dönmesi'],
+      tip: 'Zorsa alttaki dizini yere koyarak yap.' });
+    const bc = (n) => ({ hip: [182, 238], sh: [126, 220], hd: 292, aN: [-135, 25], lN: n ? [140, 90] : [100, 100], lF: n ? [100, 100] : [140, 90] });
+    def({ id: 'bicycle', name: 'Bisiklet Mekik', sub: 'Çapraz dirsek-diz', cat: 'core', view: 'side', cam: [52, 60, 290], mus: ['abs'], musTxt: 'Karın, yan karın', props: { mat: [80, 200] }, type: 'reps', each: 1, load: null, k: 0.9,
+      frames: [F(bc(1), 0.8, 'Dizi göğse çek, karşı dirseği dize götür', 'out', 1), F(bc(0), 0.8, 'Diğer taraf', 'out', 1)],
+      how: ['Sırtüstü yat, eller başın arkasında, kürekler yerden hafif kalkık.', 'Bir dizini göğsüne çekerken gövdeni döndürüp karşı dirseği o dize yaklaştır.', 'Diğer bacak öne uzanır, yere değmez.', 'Pedal çevirir gibi yavaş ve kontrollü değiştir.'],
+      err: ['Ellerle boynu çekmek', 'Hızlı ve kontrolsüz yapmak'],
+      tip: 'Yavaş yaptıkça zorlaşır; tekrar sayısından çok dönüşe odaklan.' });
+    const ho = (y) => ({ hip: [182, 238], sh: [128, y], hd: 290, aN: [-110, -110], lN: [112, 112] });
+    def({ id: 'hollow', name: 'Hollow Hold', sub: 'Kayık tutuşu', cat: 'core', view: 'side', cam: [30, 60, 300], mus: ['abs'], musTxt: 'Tüm karın, derin core', props: { mat: [60, 230] }, type: 'time', load: null, k: 0.9,
+      frames: [F(ho(226), 2.2, 'Bel yere yapışık', 'out', 1), F(ho(224), 2.2, 'Nefesi tutma', 'in', 1)],
+      how: ['Sırtüstü yat, belini yere bastır.', 'Kollarını başının arkasına, bacaklarını öne uzat.', 'Omuzlarını ve bacaklarını yerden birkaç santim kaldır; vücudun bir kayık gibi olsun.', 'Bel yerden kalkarsa bacakları biraz daha yükselt.'],
+      err: ['Belin yerden kalkması', 'Boyundan kasılmak'],
+      tip: 'Kolay sürüm: dizleri bük, kollar yanda.' });
+    const fl = (a, b) => ({ hip: [182, 238], sh: [124, 232], hd: 280, aN: [92, 92], lN: [a, a], lF: [b, b] });
+    def({ id: 'flutter', name: 'Çırpma', sub: 'Flutter Kicks', cat: 'core', view: 'side', cam: [52, 60, 290], mus: ['abs'], musTxt: 'Alt karın', props: { mat: [80, 200] }, type: 'time', load: null, k: 0.9,
+      frames: [F(fl(104, 94), 0.32, 'Bacaklar sırayla', 'out', 1), F(fl(94, 104), 0.32, 'Küçük ve hızlı', 'in', 1)],
+      how: ['Sırtüstü yat, eller kalçanın yanında ya da altında.', 'Belini yere bastır, bacaklarını düz tutup yerden birkaç santim kaldır.', 'Bacaklarını sırayla küçük aralıklarla aşağı yukarı çırp.', 'Nefesini düzenli ver.'],
+      err: ['Belin yerden kalkması', 'Bacakları çok yükseğe kaldırmak'],
+      tip: 'Bel kalkıyorsa bacakları biraz daha yükseğe al.' });
+    const rc0 = { hip: [182, 238], sh: [122, 238], hd: 270, aN: [92, 92], lN: [180, 90], lF: [180, 90] };
+    const rc1 = { hip: [178, 226], sh: [120, 240], hd: 270, aN: [92, 92], lN: [210, 150], lF: [210, 150] };
+    def({ id: 'revcrunch', name: 'Ters Mekik', sub: 'Reverse Crunch', cat: 'core', view: 'side', cam: [52, 60, 290], mus: ['abs'], musTxt: 'Alt karın', props: { mat: [80, 200] }, type: 'reps', load: null, k: 0.75,
+      frames: [F(rc1, 1.0, 'Dizleri göğse, kalçayı yerden kaldır', 'out', 1), F(rc1, 0.3, 'Karnı sık', 'hold', 1), F(rc0, 1.5, 'Yavaşça başa dön', 'in')],
+      how: ['Sırtüstü yat, kollar yanda, dizler 90° havada.', 'Karnını sıkarak dizlerini göğsüne çek, kalçan yerden hafifçe kalksın.', 'Bacaklarla savurma; hareketi karın yapar.', 'Kalçanı yavaşça yere indir.'],
+      err: ['Bacakları savurup hız almak', 'Başı ve omuzları kaldırmak'],
+      tip: 'Alt karını mekikten daha iyi hedefler.' });
+    // --- kardiyo ---
+    const sqb = { hip: [178, 204], torso: 146, hd: 164, aN: [-30, -20], lN: T0 };
+    const sqa = { hip: [200, 128], torso: 180, hd: 180, aN: [160, 172], lN: { t: [203, 222], b: 1 }, fN: 30 };
+    const sql = { hip: [196, 170], torso: 168, hd: 172, aN: [40, 60], lN: T0 };
+    def({ id: 'squatjump', name: 'Squat Sıçrama', sub: 'Jump Squat', cat: 'kardiyo', view: 'side', cam: [20, -20, 380], mus: ['quads', 'glutes', 'calves'], musTxt: 'Bacak, kalça, kalp-dolaşım', type: 'time', load: null, k: 1.9,
+      frames: [F(sqb, 0.55, 'Squat: kalça geriye, kollar geride', 'in'), F(sqa, 0.32, 'Patlayıcı sıçra, kollar yukarı', 'out', 1, 'out'), F(sql, 0.3, 'Dizleri bükerek yumuşak in', 'in', 0, 'in')],
+      how: ['Ayaklar omuz genişliğinde, squat pozisyonuna in.', 'Kollarını savurarak olabildiğince yükseğe sıçra.', 'Parmak uçlarına, dizlerini bükerek sessizce in.', 'İnişi doğrudan bir sonraki squata çevir.'],
+      err: ['Sert ve dizler kilitli iniş', 'Dizlerin içe kapanması'],
+      tip: 'Sessiz iniş iyi tekniğin işaretidir.' });
+    const skA = { hip: [232, 192], torso: 172, aN: [-30, 10], aF: [40, 80], lN: { t: [252, 244], b: 1 }, lF: { t: [246, 238], b: -1 } };
+    const skM = { hip: [200, 164], torso: 180, aN: [20, 30], lN: { t: [212, 236], b: 1 }, lF: { t: [188, 236], b: 1 } };
+    const skB = { hip: [168, 192], torso: 188, aN: [40, 80], aF: [-30, 10], lN: { t: [154, 238], b: -1 }, lF: { t: [148, 244], b: 1 } };
+    def({ id: 'skater', name: 'Kayakçı Sıçrama', sub: 'Skater hops', cat: 'kardiyo', view: 'front', cam: [34, 30, 332], mus: ['glutes', 'quads'], musTxt: 'Kalça, bacak, denge', type: 'time', load: null, k: 1.8,
+      frames: [F(skA, 0.35, 'Tek ayağa yumuşak in', 'in', 1), F(skM, 0.22, 'Yana sıçra', 'out', 1), F(skB, 0.35, 'Diğer ayağa in', 'in', 1), F(skM, 0.22, 'Yana sıçra', 'out', 1)],
+      how: ['Bir ayağının üstünde, dizin hafif bükülü dur.', 'Yana doğru sıçrayıp diğer ayağının üstüne in.', 'Serbest bacak destek bacağının arkasından çaprazlanır.', 'Kolların sıçrama yönünde salınır.'],
+      err: ['Dizin içe çökmesi', 'Sert iniş'],
+      tip: 'Sıçramadan, yana adım atarak da yapabilirsin.' });
+    const bkA = { hip: [200, 153], torso: 176, aN: [-38, 45], aF: [42, 130], lN: [4, -168], lF: [2, -3], fN: -80 };
+    const bkB = { hip: [200, 153], torso: 176, aN: [42, 130], aF: [-38, 45], lN: [2, -3], lF: [4, -168], fF: -80 };
+    def({ id: 'buttkick', name: 'Topuk Vuruşu', sub: 'Yerinde koşu, topuklar kalçaya', cat: 'kardiyo', view: 'side', mus: ['hams', 'calves'], musTxt: 'Arka bacak, kalp-dolaşım', type: 'time', load: null, k: 1.5,
+      frames: [F(bkA, 0.28, 'Topuk kalçaya', 'out', 1), F(bkB, 0.28, 'Değiştir', 'in', 1)],
+      how: ['Dik dur, karın sıkı.', 'Yerinde koşarken topuklarını sırayla kalçana doğru çek.', 'Dizler aşağıyı göstersin, öne çıkmasın.', 'Kollar koşu ritminde sallanır.'],
+      err: ['Öne eğilmek', 'Ayaklara sert basmak'],
+      tip: 'Isınmada yavaş, devrede hızlı yap.' });
+    const jlA = { hip: [196, 196], torso: 176, aN: [30, 70], aF: [-30, 20], lN: { t: [232, 244], b: 1 }, lF: { t: [138, 238], b: 1 }, fF: 20 };
+    const jlM = { hip: [196, 142], torso: 179, aN: [10, 30], lN: { t: [214, 228], b: 1 }, lF: { t: [176, 230], b: 1 }, fN: 50, fF: 40 };
+    const jlB = { hip: [196, 196], torso: 176, aN: [-30, 20], aF: [30, 70], lN: { t: [138, 238], b: 1 }, lF: { t: [232, 244], b: 1 }, fN: 20 };
+    def({ id: 'jumplunge', name: 'Sıçramalı Lunge', sub: 'Jumping Lunge', cat: 'kardiyo', view: 'side', cam: [40, 10, 330], mus: ['quads', 'glutes'], musTxt: 'Bacak, kalça, kalp-dolaşım', type: 'time', load: null, k: 2.0,
+      frames: [F(jlA, 0.4, 'Lunge pozisyonunda in', 'in', 1), F(jlM, 0.28, 'Sıçra, havada bacak değiştir', 'out', 1), F(jlB, 0.4, 'Diğer bacak önde in', 'in', 1), F(jlM, 0.28, 'Sıçra', 'out', 1)],
+      how: ['Lunge pozisyonunda başla: iki diz de bükülü.', 'Yukarı sıçrayıp havada bacaklarını değiştir.', 'Diğer bacak önde, yumuşakça lunge pozisyonuna in.', 'Ritmi koru, gövde dik.'],
+      err: ['Arka dizi yere çarpmak', 'Ön dizin içe kaçması'],
+      tip: 'Zorsa sıçramadan, sırayla geri lunge yap.' });
+    // --- ısınma ---
+    const ac = a => ({ hip: [200, 156], torso: 180, hd: 180, aN: [a, a], aF: [a, a], lN: T0 });
+    def({ id: 'armcircle', name: 'Kol Çevirme', sub: 'Omuz ısıtma', cat: 'isinma', view: 'side', cam: [40, 10, 320], mus: ['shoulders'], musTxt: 'Omuz eklemi', type: 'time', load: null, k: 0.6,
+      frames: [F(ac(0), 0, 'Büyük daireler çiz', 'in', 0, 'lin'), F(ac(90), 0.55, 'Büyük daireler çiz', 'in', 0, 'lin'), F(ac(180), 0.55, 'Kollar kulağın yanından geçsin', 'out', 0, 'lin'), F(ac(270), 0.55, 'Geriye doğru', 'out', 0, 'lin'), F(ac(360), 0.55, 'Büyük daireler çiz', 'in', 0, 'lin')],
+      how: ['Dik dur, kollar yanda.', 'Kollarını düz tutup önden yukarı, oradan geriye büyük daireler çiz.', 'İlk yarıda öne, ikinci yarıda geriye doğru çevir.', 'Omuzlar kulaklara kalkmasın.'],
+      err: ['Küçük ve hızlı daireler', 'Belden sallanmak'],
+      tip: 'Üst vücut antrenmanından önce omuzları hazırlar.' });
+    const lsA = { hip: [200, 156], torso: 178, aN: [4, 8], aF: [70, 84], lN: [58, 62], lF: T0, fN: 150 };
+    const lsB = { hip: [200, 156], torso: 180, aN: [4, 8], aF: [70, 84], lN: [-34, -28], lF: T0, fN: 60 };
+    def({ id: 'legswing', name: 'Bacak Salınımı', sub: 'Önden arkaya', cat: 'isinma', view: 'side', mus: ['hams', 'glutes'], musTxt: 'Kalça eklemi, arka bacak', type: 'time', each: 1, load: null, k: 0.7,
+      frames: [F(lsA, 0.7, 'Öne salla', 'out'), F(lsB, 0.7, 'Geriye salla', 'in')],
+      how: ['Bir elinle duvara ya da sandalyeye tutun.', 'Dış bacağını düz ve gevşek tutarak önden arkaya salla.', 'Salınım her seferinde biraz büyüsün; zorlamadan.', 'Süre yarılanınca bacak değiştir.'],
+      err: ['Belden sallanmak', 'Bacağı zorla yukarı atmak'],
+      tip: 'Kalçayı squat ve lunge için açar.' });
+    const iw1 = { hip: [200, 156], sh: [200, 96], hd: 178, aN: { t: [203, 200], b: -1 }, lN: T0, fN: 90 };
+    const iw2 = { hip: [196, 158], sh: [216, 214], hd: 10, aN: { t: [236, 246], b: -1 }, lN: T0, fN: 90 };
+    const iw3 = { hip: [282, 206], sh: [340, 186], hd: 105, aN: { t: [340, 246], b: -1 }, lN: T0, fN: 90 };
+    def({ id: 'inchworm', name: 'Solucan Yürüyüşü', sub: 'Inchworm', cat: 'isinma', view: 'side', cam: [110, 40, 300], mus: ['hams', 'shoulders', 'abs'], musTxt: 'Arka bacak, omuz, karın', type: 'time', load: null, k: 1.0,
+      frames: [F(iw1, 0.8, 'Dik dur', 'in'), F(iw2, 1.2, 'Öne eğil, elleri yere koy', 'out'), F(iw3, 1.8, 'Ellerle ileri yürü: plank', 'out', 1, 'lin'), F(iw3, 0.5, 'Vücut düz', 'hold', 1), F(iw2, 1.8, 'Ellerle geri yürü', 'in', 0, 'lin'), F(iw1, 1.0, 'Doğrul', 'in')],
+      how: ['Dik dur, öne eğilip ellerini ayaklarının önüne koy.', 'Ellerinle adım adım ileri yürüyerek plank pozisyonuna gel.', 'Vücudun düzken bir an dur.', 'Ellerinle geri yürü ve doğrul.'],
+      err: ['Plankta belin çökmesi', 'Acele etmek'],
+      tip: 'Dizlerini hafif bükebilirsin; amaç ısınmak, esnemeyi zorlamak değil.' });
+    const gm1 = { hip: [200, 156], torso: 178, hd: 178, aN: [-150, 40], lN: { t: [204, 244], b: 1 } };
+    const gm2 = { hip: [186, 160], torso: 104, hd: 110, aN: [-150, 40], lN: { t: [204, 244], b: 1 } };
+    def({ id: 'goodmorning', name: 'Kalça Menteşesi', sub: 'Good Morning, eller başta', cat: 'isinma', view: 'side', mus: ['hams', 'glutes', 'lowback'], musTxt: 'Arka bacak, kalça, bel', type: 'time', load: null, k: 0.7,
+      frames: [F(gm1, 1.0, 'Kalçayı öne iterek doğrul', 'out'), F(gm2, 1.6, 'Kalçayı geriye it, sırt düz', 'in')],
+      how: ['Ellerini başının arkasına koy, dizler hafif bükülü.', 'Sırtını düz tutarak kalçanı geriye it ve öne eğil.', 'Arka bacakta gerilme hissedince dur.', 'Kalçanı öne iterek doğrul.'],
+      err: ['Sırtı yuvarlamak', 'Dizleri çok bükmek'],
+      tip: 'Deadlift ve swing öncesi kalça hareketini öğretir.' });
+    const sr1 = { hip: [178, 204], torso: 146, hd: 164, aN: [70, 80], lN: T0 }, sr2 = { hip: [200, 155], torso: 180, hd: 182, aN: [172, 178], lN: T0, fN: 90 };
+    def({ id: 'squatreach', name: 'Squat + Uzanma', sub: 'Kollar yukarı', cat: 'isinma', view: 'side', cam: [30, -10, 360], mus: ['quads', 'shoulders'], musTxt: 'Bacak, kalça, omuz', type: 'time', load: null, k: 0.9,
+      frames: [F(sr1, 1.3, 'Squata in, kollar önde', 'in'), F(sr2, 1.1, 'Kalk ve kollarını tavana uzat', 'out', 1)],
+      how: ['Ayaklar omuz genişliğinde dur.', 'Kollar önde, yavaşça squata in.', 'Kalkarken kollarını baş üstüne uzat, göğsünü aç.', 'Akıcı ve yavaş tekrarla.'],
+      err: ['Acele etmek', 'Topukları kaldırmak'],
+      tip: 'Bacakları ve omuzları aynı anda ısıtır.' });
+  })();
+
+  /* ---------- YENİ ESNEMELER (v2.5) ---------- */
+  (() => {
+    const st = (id, name, sub, a, b, o) => def(Object.assign({ id, name, sub, cat: 'esneme', view: 'side', type: 'time', load: null, k: 0.3,
+      frames: [F(a, 2.6, 'Burundan nefes al', 'in'), F(b, 3.2, 'Nefes verirken biraz daha gevşe', 'out')] }, o));
+    st('quadstretch', 'Ön Bacak Esnetme', 'Ayakta, topuk kalçaya',
+      { hip: [200, 156], torso: 178, hd: 178, aN: { t: [194, 162], b: -1 }, aF: [70, 82], lN: [2, -172], lF: T0 },
+      { hip: [200, 156], torso: 179, hd: 178, aN: { t: [192, 160], b: -1 }, aF: [70, 82], lN: [-4, -176], lF: T0 },
+      { mus: ['quads'], musTxt: 'Ön bacak, kalça önü', how: ['Bir elinle duvara tutun.', 'Diğer elinle aynı taraftaki ayak bileğini tut, topuğunu kalçana çek.', 'Dizler yan yana, kalçanı hafif öne it.', 'Her taraf 30 sn.'], err: ['Dizi yana açmak', 'Belden kavis yapmak'], tip: 'Ayağa uzanamıyorsan pantolon paçasından tut.' });
+    st('chestopen', 'Göğüs Açma', 'Eller arkada kenetli',
+      { hip: [200, 156], torso: 180, hd: 184, aN: [-24, -24], lN: T0 },
+      { hip: [200, 156], torso: 182, hd: 188, aN: [-36, -36], lN: T0 },
+      { mus: ['chest', 'shoulders'], musTxt: 'Göğüs, ön omuz', how: ['Dik dur, ellerini arkanda kenetle.', 'Kürek kemiklerini birbirine yaklaştır.', 'Kollarını düz tutup hafifçe yukarı kaldır, göğsünü aç.', '30 sn kal.'], err: ['Öne eğilmek', 'Omuzları kulaklara çekmek'], tip: 'Şınav ve göğüs presten sonra iyi gelir.' });
+    st('tricepstretch', 'Arka Kol Esnetme', 'Dirsek baş üstünde',
+      { hip: [200, 156], torso: 179, hd: 176, aN: [176, -10], aF: { t: [205, 70], b: -1 }, lN: T0 },
+      { hip: [200, 156], torso: 179, hd: 174, aN: [180, -14], aF: { t: [202, 68], b: -1 }, lN: T0 },
+      { cam: [40, 10, 320], mus: ['triceps', 'shoulders'], musTxt: 'Arka kol, omuz', how: ['Bir kolunu baş üstüne kaldır, dirseğini bük; elin sırtına insin.', 'Diğer elinle dirseğini hafifçe başının arkasına doğru it.', 'Başını kolunla öne itme, dik dur.', 'Her taraf 20-30 sn.'], err: ['Belden yana eğilmek'], tip: 'Dips ve triceps hareketlerinden sonra yap.' });
+    st('hamstretch', 'Yatarak Arka Bacak', 'Tek bacak havada',
+      { hip: [182, 238], sh: [122, 238], hd: 270, aN: { t: [179, 206], b: 1 }, lN: [186, 186], lF: { t: [236, 244], b: 1 } },
+      { hip: [182, 238], sh: [122, 238], hd: 270, aN: { t: [176, 204], b: 1 }, lN: [194, 194], lF: { t: [236, 244], b: 1 } },
+      { cam: [52, 40, 290], props: { mat: [80, 200] }, mus: ['hams'], musTxt: 'Arka bacak', how: ['Sırtüstü yat, bir dizini bükülü bırak.', 'Diğer bacağını düz şekilde tavana kaldır.', 'Ellerinle uyluğunun arkasından tutup bacağını kendine doğru çek.', 'Her taraf 30 sn.'], err: ['Kalçayı yerden kaldırmak', 'Dizi kilitleyip zorlamak'], tip: 'Yetişemiyorsan ayağına havlu dola.' });
+    st('butterfly', 'Kelebek', 'Oturarak iç bacak',
+      { hip: [200, 232], torso: 180, aN: { t: [206, 240], b: 1 }, lN: { t: [206, 240], b: -1 } },
+      { hip: [200, 232], torso: 180, aN: { t: [206, 243], b: 1 }, lN: { t: [206, 244], b: -1 } },
+      { view: 'front', cam: [40, 40, 320], props: { mat: [90, 220] }, mus: ['glutes'], musTxt: 'İç bacak, kalça', how: ['Yere otur, ayak tabanlarını birleştir.', 'Ellerinle ayaklarını tut, dizlerin yana düşsün.', 'Sırtını dik tutup dizleri yavaşça yere doğru bırak.', 'Zorlamadan 30-40 sn.'], err: ['Dizlere bastırmak', 'Sırtı yuvarlamak'], tip: 'Topukları kendine yaklaştırdıkça esneme artar.' });
+    st('shoulderstretch', 'Omuz Esnetme', 'Kol göğsün önünden',
+      { hip: [200, 156], torso: 180, aN: [-88, -90], aF: { t: [198, 100], b: -1 }, lN: { t: [212, 244], b: 1 } },
+      { hip: [200, 156], torso: 180, aN: [-92, -94], aF: { t: [194, 98], b: -1 }, lN: { t: [212, 244], b: 1 } },
+      { view: 'front', cam: [40, 10, 320], mus: ['shoulders', 'back'], musTxt: 'Arka omuz, sırt', how: ['Bir kolunu göğsünün önünden diğer tarafa uzat.', 'Diğer elinle dirseğin üstünden tutup kolu kendine doğru çek.', 'Omzunu kulağına kaldırma.', 'Her taraf 20-30 sn.'], err: ['Gövdeyi döndürmek'], tip: 'Row ve omuz preslerinden sonra yap.' });
+    st('downdog', 'Aşağı Bakan Köpek', 'Ters V esnetme',
+      { hip: [192, 160], sh: [238, 206], aN: { t: [272, 246], b: -1 }, lN: { t: [156, 242], b: 1 } },
+      { hip: [188, 156], sh: [236, 206], aN: { t: [272, 246], b: -1 }, lN: { t: [156, 242], b: 1 } },
+      { cam: [60, 30, 300], mus: ['hams', 'calves', 'shoulders'], musTxt: 'Arka bacak, baldır, omuz, sırt', how: ['Dört ayak üzerinden kalçanı yukarı kaldır.', 'Kollar ve sırt tek çizgi, baş kolların arasında.', 'Topuklarını yere doğru bastır; dizler hafif bükülü olabilir.', '30-40 sn, derin nefesle.'], err: ['Sırtı yuvarlamak', 'Omuzları kulaklara çekmek'], tip: 'Tüm arka zinciri tek hareketle esnetir.' });
+  })();
+
   const M = {}; L.forEach(e => M[e.id] = e);
-  const CATS = { alt: 'Bacak & Kalça', ust: 'Üst Vücut', core: 'Karın & Bel', kardiyo: 'Kardiyo', esneme: 'Esneme' };
+  const CATS = { alt: 'Bacak & Kalça', ust: 'Üst Vücut', core: 'Karın & Bel', kardiyo: 'Kardiyo', isinma: 'Isınma', esneme: 'Esneme' };
   return { list: L, get: id => M[id], CATS };
 })();
 if (typeof module !== 'undefined') module.exports = EX;

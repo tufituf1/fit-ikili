@@ -97,7 +97,7 @@ const RIG = (() => {
     f: { skin: '#F5C4A2', skinF: '#D8A483', shirt: '#E5412D', shirtF: '#B93021', pants: '#0E3B2E', pantsF: '#082920', shoe: '#1A1A1A', shoeF: '#000000', hair: '#5A2F18', tights: true }
   };
   // sahne: düz renkli duvar; zemin bir mezura şeridi
-  const SCENE = { alt: '#F7EEC9', ust: '#DCE8F0', core: '#DCEADF', kardiyo: '#F8DDD5', esneme: '#E7E1F0' };
+  const SCENE = { alt: '#F7EEC9', ust: '#DCE8F0', core: '#DCEADF', kardiyo: '#F8DDD5', isinma: '#FBE6CF', esneme: '#E7E1F0' };
   const HL = '#FFD338', HLS = '#0E3B2E';
   const mixP = (a, b, f) => [mix(a[0], b[0], f), mix(a[1], b[1], f)];
   function seg(c, a, b, w, col, halo) {
@@ -240,6 +240,7 @@ const RIG = (() => {
     c.fillStyle = '#0E3B2E'; c.fillRect(cam[0], FLOOR, cam[2], 1.6);
     for (let x = Math.ceil(cam[0] / 10) * 10; x < cam[0] + cam[2]; x += 10) c.fillRect(x - 0.6, FLOOR, 1.2, x % 50 === 0 ? 9 : 4.5);
     const pr = ex.props || {};
+    if (pr.box) { const [bx, bw, bh] = pr.box; c.fillStyle = '#1C5644'; rr(c, bx, FLOOR - bh, bw, bh, 5); c.fill(); c.fillStyle = '#2E7A61'; rr(c, bx, FLOOR - bh, bw, 9, 4); c.fill(); }
     if (pr.mat) { c.fillStyle = '#1C5644'; rr(c, pr.mat[0], FLOOR - 3.5, pr.mat[1], 7, 3.5); c.fill(); }
     const st = opt.still != null ? { pose: ex.frames[opt.still].p, f: ex.frames[opt.still], i: opt.still, u: 1 } : at(ex, t);
     const J = solve(st.pose, ex.view === 'front');

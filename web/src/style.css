@@ -254,3 +254,33 @@ nav.enter button.on svg{animation:hop .3s ease-out}
 #prep.tick{animation:tickpop .22s ease-out}
 .player .pt .x .ic{width:21px;height:21px;display:block;margin:auto}
 .rest-bg .x .ic .fl{fill:var(--tape)}
+/* program blokları: 4 haftalık mezura şeridi */
+.blocks{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:12px}
+.bk span{display:block;font-size:12px;font-weight:600;color:var(--mute);margin-top:6px}
+.bk i{display:block;height:12px;border-radius:2px;background:var(--soft) var(--ticks) 0 100%/100% 6px no-repeat}
+.bk.done i{background-color:var(--pine-2)}
+.bk.on i{background-color:var(--tape);box-shadow:inset 0 -3px 0 var(--red)}
+.bk.on span{color:var(--pine);font-weight:800}
+.arr{color:var(--mute)}.ink{color:var(--pine)}
+/* antrenman sayfasında üç bölüm */
+.parthd{display:flex;align-items:center;gap:11px;margin:20px 2px 8px}
+.parthd .pn{font-size:11.5px;font-weight:800;padding:4px 7px;border-radius:3px;background:var(--soft);color:var(--pine);white-space:nowrap}
+.parthd.warm .pn{background:#FBE6CF}.parthd.main .pn{background:var(--tape)}.parthd.cool .pn{background:#E7E1F0}
+.part.warm{border-left:5px solid #F2A65A}.part.main{border-left:5px solid var(--tape-d)}.part.cool{border-left:5px solid #9C8CC4}
+/* oynatıcı: bölüm çubuğu ve renkleri */
+.psegs{flex:1;display:flex;gap:4px}
+.pseg{height:8px;border-radius:2px;background:var(--soft);overflow:hidden}
+.pseg i{display:block;height:100%;background:var(--pine);transition:width .3s}
+.player.in-warm{--sect:#FBE6CF}.player.in-cool{--sect:#E7E1F0}.player.in-main{--sect:var(--chalk)}
+.player.in-warm:not(.rest-bg),.player.in-cool:not(.rest-bg){background:var(--sect)}
+.player.intro{background:var(--sect)!important;color:var(--pine)}
+.player.in-main.intro{background:var(--tape)!important}
+.pintro{padding:8px 2px}
+.pintro h1{font-size:46px;line-height:1;font-weight:800;font-variation-settings:"wdth" 75;letter-spacing:-.02em;margin:4px 0 10px}
+.player.intro .eyebrow,.player.intro .mute,.player.intro .small{color:var(--pine)!important;opacity:.85}
+.plist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pli{background:rgba(255,255,255,.65);border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+.pli canvas{width:100%;aspect-ratio:4/3;border-radius:4px}
+.pli.first{outline:3px solid var(--pine)}
+.player.intro .big{color:var(--pine)}
+.stage canvas,.hero canvas{touch-action:pan-y}

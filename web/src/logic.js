@@ -84,14 +84,30 @@ const LOGIC = (() => {
     return null;
   }
 
-  /* ---------- antrenman programı ---------- */
+  /* ---------- antrenman programı ----------
+     4 haftalık bloklar: Temel → Yükleme → Zirve → Toparlanma.
+     Ana hareketler blok boyunca sabit kalır (ilerleme ölçülebilsin diye), her blokta değişir;
+     yardımcı hareketler her hafta döner. Her hareketin kendi ilerleme merdiveni vardır. */
+  const PHASES = [
+    { n: 'Temel', d: 'Bloğun ilk haftası. Hareketleri oturt; her seti 2-3 tekrar daha yapabilecekmiş gibi bitir.' },
+    { n: 'Yükleme', d: 'Ana hareketlere bir set eklendi. Son tekrarlar zorlamalı, ama form bozulmamalı.' },
+    { n: 'Zirve', d: 'Bloğun en zor haftası: ana hareketlerde ekstra set, daha kısa dinlenme ve sonda bitiriş.' },
+    { n: 'Toparlanma', d: 'Hafif hafta: daha az set, daha hafif tekrar. Atlama; vücut bu hafta toparlanıp bir sonraki bloğa güçlü başlar.' }
+  ];
+  const PAT = {
+    SQ: ['goblet', 'sumo', 'splitsquat', 'bandsquat', 'sidelunge'], HINGE: ['rdl', 'hipthrust', 'sldl', 'swing', 'bridge'], LUNGE: ['lunge', 'splitsquat', 'sidelunge'],
+    PUSH: ['PUSH', 'floorpress', 'PIKE'], PULL: ['row', 'onearmrow', 'bandrow', 'pullover'], VPUSH: ['ohp', 'lateral', 'frontraise'],
+    ARMS: ['curl', 'kickback', 'hammer', 'ohext', 'benchdip'], GLUTE: ['donkey', 'bridge', 'hipthrust'], CALF: ['calf'],
+    CORE: ['plank', 'deadbug', 'crunch', 'sideplank', 'legraise', 'bicycle', 'birddog', 'hollow', 'revcrunch', 'superman', 'flutter']
+  };
+  // [desen, ana hareket mi, kaydırma]
   const TYPES = {
-    fullA: { title: 'Tüm Vücut A', focus: 'Squat, itiş, çekiş', pool: ['goblet', 'PUSH', 'row', 'bridge', 'plank', 'ohp', 'crunch', 'calf'] },
-    fullB: { title: 'Tüm Vücut B', focus: 'Kalça, omuz, sırt', pool: ['rdl', 'ohp', 'bandrow', 'lunge', 'deadbug', 'floorpress', 'curl', 'legraise'] },
-    upper: { title: 'Üst Vücut', focus: 'Göğüs, sırt, omuz, kol', pool: ['PUSH', 'row', 'ohp', 'bandrow', 'lateral', 'curl', 'kickback', 'floorpress'] },
-    lower: { title: 'Alt Vücut', focus: 'Bacak, kalça, karın', pool: ['goblet', 'rdl', 'lunge', 'bridge', 'plank', 'sumo', 'calf', 'legraise'] },
-    hiit: { title: 'HIIT + Karın', focus: 'Yağ yakımı, kondisyon', circuit: true, pool: ['rope', 'climber', 'thruster', 'jack', 'plank', 'BURP', 'highknee', 'crunch'] },
-    cardio: { title: 'İp + Core', focus: 'Kardiyo ve bel sağlığı', circuit: true, pool: ['rope', 'birddog', 'rope', 'superman', 'rope', 'deadbug', 'jack', 'legraise'] }
+    fullA: { title: 'Tüm Vücut A', focus: 'Squat, itiş, çekiş', slots: [['SQ', 1], ['PUSH', 1], ['PULL', 1], ['HINGE', 0], ['CORE', 0], ['VPUSH', 0], ['CORE', 0, 3], ['CALF', 0]] },
+    fullB: { title: 'Tüm Vücut B', focus: 'Kalça, omuz, sırt', slots: [['HINGE', 1], ['VPUSH', 1], ['PULL', 1, 1], ['LUNGE', 0], ['CORE', 0, 1], ['PUSH', 0, 1], ['ARMS', 0], ['CORE', 0, 4]] },
+    upper: { title: 'Üst Vücut', focus: 'Göğüs, sırt, omuz, kol', slots: [['PUSH', 1], ['PULL', 1], ['VPUSH', 1], ['PULL', 0, 1], ['VPUSH', 0, 1], ['ARMS', 0], ['ARMS', 0, 1], ['PUSH', 0, 1]] },
+    lower: { title: 'Alt Vücut', focus: 'Bacak, kalça, karın', slots: [['SQ', 1], ['HINGE', 1], ['LUNGE', 1], ['GLUTE', 0], ['CORE', 0, 2], ['HINGE', 0, 2], ['CALF', 0], ['CORE', 0, 6]] },
+    hiit: { title: 'HIIT + Karın', focus: 'Yağ yakımı, kondisyon', circuit: true, pool: ['rope', 'climber', 'thruster', 'SQJ', 'jack', 'bicycle', 'BURP', 'skater', 'swing', 'highknee', 'JL', 'crunch', 'buttkick', 'plank'] },
+    cardio: { title: 'İp + Core', focus: 'Kardiyo ve bel sağlığı', circuit: true, pool: ['rope', 'birddog', 'rope', 'sideplank', 'buttkick', 'superman', 'rope', 'deadbug', 'jack', 'hollow', 'rope', 'flutter', 'highknee', 'plank'] }
   };
   const SPLIT = { 1: ['fullA'], 2: ['fullA', 'fullB'], 3: ['fullA', 'hiit', 'fullB'], 4: ['upper', 'lower', 'hiit', 'fullA'],
     5: ['upper', 'lower', 'hiit', 'fullB', 'cardio'], 6: ['upper', 'lower', 'hiit', 'upper', 'lower', 'cardio'], 7: ['upper', 'lower', 'hiit', 'upper', 'lower', 'cardio', 'cardio'] };
@@ -102,6 +118,10 @@ const LOGIC = (() => {
     pushup: ['kneepush', 'floorpress'], kneepush: ['floorpress', 'pushup'], floorpress: ['kneepush', 'pushup'], ohp: ['lateral', 'thruster'], lateral: ['ohp'],
     row: ['bandrow', 'superman'], bandrow: ['row', 'superman'], curl: ['bandrow', 'row'], kickback: ['kneepush', 'floorpress', 'pushup'],
     plank: ['deadbug', 'birddog', 'crunch'], crunch: ['deadbug', 'legraise', 'plank'], deadbug: ['birddog', 'crunch', 'plank'], legraise: ['crunch', 'deadbug', 'plank'], birddog: ['superman', 'deadbug'], superman: ['birddog', 'bridge'],
+    splitsquat: ['lunge', 'goblet', 'sidelunge'], sidelunge: ['lunge', 'sumo', 'goblet'], sldl: ['rdl', 'bridge', 'hipthrust'], hipthrust: ['bridge', 'rdl', 'donkey'], swing: ['rdl', 'hipthrust', 'squatjump'], donkey: ['bridge', 'hipthrust', 'birddog'],
+    hammer: ['curl', 'row'], ohext: ['kickback', 'benchdip'], frontraise: ['ohp', 'lateral'], pikepush: ['ohp', 'pushup', 'kneepush'], pullover: ['row', 'bandrow', 'onearmrow'], onearmrow: ['row', 'bandrow'], benchdip: ['kickback', 'ohext', 'kneepush'],
+    sideplank: ['plank', 'bicycle', 'deadbug'], bicycle: ['crunch', 'deadbug', 'sideplank'], hollow: ['plank', 'deadbug', 'legraise'], flutter: ['legraise', 'revcrunch', 'deadbug'], revcrunch: ['legraise', 'crunch', 'flutter'],
+    squatjump: ['squat', 'jack', 'skater'], skater: ['jack', 'squatjump', 'highknee'], buttkick: ['highknee', 'jack', 'rope'], jumplunge: ['lunge', 'squatjump', 'skater'],
     rope: ['jack', 'highknee'], jack: ['highknee', 'rope'], highknee: ['jack', 'rope'], climber: ['highknee', 'jack', 'plank'], burpee: ['thruster', 'squat', 'jack'], thruster: ['squat', 'goblet', 'jack'] };
   const alternatives = id => (ALT[id] || []).filter(x => EX.get(x));
   function schedule(p) {
@@ -111,71 +131,187 @@ const LOGIC = (() => {
     on.forEach((d, k) => out[d] = types[k]);
     return out;
   }
-  const weekNo = p => Math.max(0, Math.floor(daysBetween(monday(p.startDate || today()), monday(today())) / 7));
+  const weekNo = (p, d) => Math.max(0, Math.floor(daysBetween(monday(p.startDate || today()), monday(d || today())) / 7));
+  const cycle = (p, d) => { const wk = weekNo(p, d); return { wk, block: Math.floor(wk / 4), ph: wk % 4 }; };
   function loadFor(ex, p) {
     if (!ex.load) return null;
     const kg = ex.load[(p.sex === 'm' ? 0 : 3) + LV[p.level]];
     return kg ? { kg, n: ex.dbn || 2, txt: (ex.dbn === 1 ? '1 × ' : '2 × ') + kg + ' kg' } : null;
   }
+
+  /* Isınma: önce nabız, sonra o günün eklemleri. Soğuma: o gün çalışan kaslar. Haftadan haftaya iki sürüm dönüşümlü. */
+  const W = (id, sec, note) => ({ id, sec, note });
+  const WARM = {
+    fullA: [[W('highknee', 40, 'Yavaş tempo'), W('armcircle', 30), W('goodmorning', 30), W('squatreach', 40)], [W('jack', 40, 'Hafif tempo'), W('inchworm', 45), W('legswing', 30, 'Her bacak 15 sn'), W('squat', 30, 'Yarım menzil, yavaş')]],
+    fullB: [[W('jack', 40, 'Hafif tempo'), W('legswing', 30, 'Her bacak 15 sn'), W('goodmorning', 30), W('armcircle', 30)], [W('buttkick', 40, 'Yavaş tempo'), W('inchworm', 45), W('squatreach', 40)]],
+    upper: [[W('jack', 40, 'Hafif tempo'), W('armcircle', 40), W('inchworm', 45)], [W('highknee', 40, 'Yavaş tempo'), W('armcircle', 40), W('kneepush', 30, 'Yavaş, 6-8 tekrar')]],
+    lower: [[W('highknee', 40, 'Yavaş tempo'), W('legswing', 40, 'Her bacak 20 sn'), W('goodmorning', 30), W('squat', 40, 'Yarım menzil, yavaş')], [W('buttkick', 40, 'Yavaş tempo'), W('squatreach', 40), W('legswing', 40, 'Her bacak 20 sn'), W('bridge', 30, 'Yavaş')]],
+    hiit: [[W('jack', 45, 'Hafif tempo'), W('buttkick', 40), W('inchworm', 45), W('squatreach', 40)], [W('highknee', 45, 'Orta tempo'), W('armcircle', 30), W('legswing', 30, 'Her bacak 15 sn'), W('squat', 40)]],
+    cardio: [[W('highknee', 40, 'Yavaş tempo'), W('armcircle', 30), W('legswing', 30, 'Her bacak 15 sn')], [W('jack', 40, 'Hafif tempo'), W('goodmorning', 30), W('inchworm', 45)]]
+  };
+  const COOL = {
+    fullA: [[W('quadstretch', 40, 'Her taraf 20 sn'), W('hamstretch', 40, 'Her taraf 20 sn'), W('chestopen', 30), W('child', 40)], [W('downdog', 40), W('hipflex', 40, 'Her taraf 20 sn'), W('shoulderstretch', 40, 'Her taraf 20 sn'), W('child', 30)]],
+    fullB: [[W('hamstretch', 40, 'Her taraf 20 sn'), W('shoulderstretch', 40, 'Her taraf 20 sn'), W('butterfly', 40), W('child', 30)], [W('fold', 30), W('tricepstretch', 40, 'Her taraf 20 sn'), W('hipflex', 40, 'Her taraf 20 sn'), W('cobra', 25)]],
+    upper: [[W('chestopen', 30), W('shoulderstretch', 40, 'Her taraf 20 sn'), W('tricepstretch', 40, 'Her taraf 20 sn'), W('child', 40)], [W('downdog', 40), W('chestopen', 30), W('shoulderstretch', 40, 'Her taraf 20 sn'), W('cobra', 25)]],
+    lower: [[W('quadstretch', 40, 'Her taraf 20 sn'), W('hamstretch', 40, 'Her taraf 20 sn'), W('butterfly', 40), W('hipflex', 40, 'Her taraf 20 sn')], [W('fold', 30), W('hipflex', 40, 'Her taraf 20 sn'), W('quadstretch', 40, 'Her taraf 20 sn'), W('child', 40)]],
+    hiit: [[W('downdog', 40), W('quadstretch', 40, 'Her taraf 20 sn'), W('hamstretch', 40, 'Her taraf 20 sn'), W('child', 30)], [W('fold', 30), W('hipflex', 40, 'Her taraf 20 sn'), W('cobra', 25), W('child', 40)]],
+    cardio: [[W('fold', 30), W('quadstretch', 40, 'Her taraf 20 sn'), W('cobra', 25), W('child', 40)], [W('downdog', 40), W('hamstretch', 40, 'Her taraf 20 sn'), W('butterfly', 40), W('child', 30)]]
+  };
+
+  /* İlerleme merdiveni: önce tekrar artar, sonra bir üst dambıl; en ağır dambılda
+     tekrar 15'e çıkar, ardından yavaş iniş ve altta bekleme ile zorlaşır. */
+  const DB = [2, 5, 10];
+  const TEMPO = ['', '3 sn yavaş iniş', 'Yavaş iniş, altta 1 sn bekle'];
+  const HARDER = { kneepush: 'pushup' };
+  function ladder(ex, p) {
+    const lv = LV[p.level] || 0, out = [];
+    if (ex.type === 'time') { const base = [20, 30, 45][lv]; for (let s = Math.max(15, base - 10); s <= base + 45; s += 5) out.push({ sec: s }); return { list: out, start: 2 }; }
+    const core = ex.cat === 'core', lo = core ? 10 : 8, hi = core ? 20 : ex.load ? 12 : 15, startR = core ? [10, 12, 15][lv] : [10, 11, 12][lv];
+    let start = 0;
+    if (ex.load) {
+      const d = ex.load[(p.sex === 'm' ? 0 : 3) + lv] || 0;
+      const ws = [0].concat(DB.filter(w => w >= Math.min(d, 2) && (d === 0 || w >= DB.filter(x => x <= d).pop())));
+      const list = d === 0 ? ws : ws.slice(1);
+      list.forEach((kg, i) => {
+        const top = i === list.length - 1;
+        (top ? [0, 1, 2] : [0]).forEach(t => { const h2 = top && t === 0 ? 15 : hi; for (let r = lo; r <= h2; r++) { if (kg === d && t === 0 && r === startR) start = out.length; out.push({ reps: r, kg, t }); } });
+      });
+    } else {
+      [0, 1, 2].forEach(t => { for (let r = lo; r <= hi; r++) { if (t === 0 && r === startR) start = out.length; out.push({ reps: r, kg: 0, t }); } });
+    }
+    return { list: out, start };
+  }
+  function presc(ex, p, ph) {
+    const L1 = ladder(ex, p), st = (p.prog || {})[ex.id];
+    let i = st ? st.s : L1.start; if (ph === 3) i -= 2;
+    const e = L1.list[Math.max(0, Math.min(L1.list.length - 1, i))], o = {};
+    if (e.sec) o.sec = e.sec; else { o.reps = e.reps; o.each = !!ex.each; }
+    if (e.kg) o.load = { kg: e.kg, n: ex.dbn || 2, txt: (ex.dbn === 1 ? '1 × ' : '2 × ') + e.kg + ' kg' };
+    if (e.t) { o.tempo = e.t; o.tTxt = TEMPO[e.t]; }
+    // geçen sefere göre ne değişti
+    const l = st && st.last;
+    if (ph === 3) o.chg = 'hafif hafta';
+    else if (l) {
+      const kg = o.load ? o.load.kg : 0;
+      if (kg > (l.kg || 0)) o.chg = 'ağırlık arttı';
+      else if ((o.tempo || 0) > (l.t || 0)) o.chg = 'tempo zorlaştı';
+      else if (o.reps && l.reps && o.reps > l.reps && kg === (l.kg || 0) && (o.tempo || 0) === (l.t || 0)) o.chg = '+' + (o.reps - l.reps) + ' tekrar';
+      else if (o.sec && l.sec && o.sec > l.sec) o.chg = '+' + (o.sec - l.sec) + ' sn';
+    }
+    return o;
+  }
+  /* Antrenman bitince: Kolaydı → 2 basamak, Tam kıvamında → 1, Çok zordu → 1 geri. Hafif haftada ilerleme yok. */
+  function advance(p, w, feel, d) {
+    if (!w || w.circuit) return;
+    p.prog = p.prog || {};
+    const step = w.phase === 3 ? (feel < 0 ? -1 : 0) : feel > 0 ? 2 : feel < 0 ? -1 : 1;
+    w.blocks.forEach(b => {
+      if (b.fin) return;
+      const ex = EX.get(b.id); if (!ex) return;
+      const L1 = ladder(ex, p), st = p.prog[b.id] || { s: L1.start, n: 0 };
+      const done = { reps: b.reps, sec: b.sec, kg: b.load ? b.load.kg : 0, t: b.tempo || 0, sets: b.sets };
+      let s = st.s + step;
+      if (s >= L1.list.length && HARDER[b.id]) { st.up = true; s = L1.list.length - 1; }
+      st.s = Math.max(0, Math.min(L1.list.length - 1, s));
+      st.n = (st.n || 0) + 1; st.d = d; st.last = done; if (!st.first) st.first = done;
+      p.prog[b.id] = st;
+    });
+  }
+  function occOf(p, type, d) {
+    if (!d) return 0; const sch = schedule(p), k = dow(d); let n = 0;
+    for (let i = 0; i < k; i++) if (sch[i] === type) n++;
+    return n;
+  }
   function workout(p, type, min, opt) {
     const T = TYPES[type]; if (!T) return null;
-    const lv = LV[p.level], wk = weekNo(p), diff = p.diff || 0;
-    const sub = id => id === 'PUSH' ? (lv === 0 || (p.sex === 'f' && lv === 1) ? 'kneepush' : 'pushup') : id === 'BURP' ? (lv === 0 ? 'squat' : 'burpee') : id;
+    opt = opt || {};
+    const lv = LV[p.level], c = cycle(p, opt.d), wk = c.wk, ph = c.ph, occ = occOf(p, type, opt.d), diff = p.diff || 0;
+    const pushUp = (p.prog && p.prog.kneepush && p.prog.kneepush.up);
+    const sub = id => id === 'PUSH' ? ((lv === 0 || (p.sex === 'f' && lv === 1)) && !pushUp ? 'kneepush' : 'pushup') : id === 'BURP' ? (lv === 0 ? 'squat' : 'burpee')
+      : id === 'PIKE' ? (lv === 0 ? 'floorpress' : 'pikepush') : id === 'SQJ' ? (lv === 0 ? 'squatreach' : 'squatjump') : id === 'JL' ? (lv === 0 ? 'lunge' : 'jumplunge') : id;
     const sw = id => (p.swapEx && p.swapEx[id] && EX.get(p.swapEx[id])) ? p.swapEx[id] : id;
-    const origs = T.pool.map(sub), all = origs.map(sw);
-    let warm = [{ id: 'highknee', sec: 40, note: 'Yavaş tempo' }, { id: 'jack', sec: 40 }, { id: 'squat', sec: 40, note: 'Yarım menzil, yavaş' }];
-    let cool = [{ id: 'fold', sec: 30 }, { id: 'hipflex', sec: 30, note: 'Her taraf 15 sn' }, { id: 'child', sec: 30 }];
-    if (type !== 'lower') cool.splice(2, 0, { id: 'cobra', sec: 25 });
-    const prog = [0, 1, 2, 3][wk % 4];
-    const buildCircuit = (n, rounds) => {
-      const work = [30, 40, 45][lv] + Math.min(10, Math.max(-10, diff * 5)), rest = [30, 20, 15][lv];
-      const blocks = all.slice(0, n).map((id, i) => ({ id, orig: origs[i], sets: rounds, sec: work, rest, load: loadFor(EX.get(id), p), circuit: 1 }));
-      return finish({ type, title: T.title, focus: T.focus, warm, cool, blocks, circuit: true, rounds, work, rest });
-    };
-    const buildSets = (n, sets) => {
-      const blocks = all.slice(0, n).map((id, i) => {
-        const ex = EX.get(id), b = { id, orig: origs[i], sets, rest: [60, 50, 45][lv], load: loadFor(ex, p) };
-        if (ex.type === 'time') b.sec = Math.max(15, [20, 30, 45][lv] + prog * 5 + diff * 5);
-        else { const base = ex.cat === 'core' ? [10, 12, 15][lv] : [10, 11, 12][lv]; b.reps = Math.max(6, Math.min(20, base + prog + diff * 2)); b.each = !!ex.each; }
-        return b;
+    const wv = WARM[type] || WARM.fullA, cv = COOL[type] || COOL.fullA;
+    let warm = wv[(wk + occ) % wv.length].map(x => Object.assign({}, x));
+    let cool = cv[(wk + occ) % cv.length].map(x => Object.assign({}, x));
+    if (min <= 25) { warm = warm.slice(0, 3).map(x => Object.assign(x, { sec: Math.min(x.sec, 30) })); cool = cool.slice(0, 3).map(x => Object.assign(x, { sec: Math.min(x.sec, 30) })); }
+    const meta = { type, title: T.title, focus: T.focus, week: wk + 1, block: c.block + 1, phase: ph, phaseName: PHASES[ph].n, phaseTxt: PHASES[ph].d };
+    // hareket seçimi
+    let origs = [], mains = [];
+    if (T.circuit) {
+      const st = (wk * 3 + occ * 5) % T.pool.length;
+      origs = T.pool.slice(st).concat(T.pool.slice(0, st)).map(sub);
+    } else {
+      T.slots.forEach(([pat, main, off]) => {
+        const pool = PAT[pat], rot = (main ? c.block : wk) + occ + (off || 0);
+        for (let k = 0; k < pool.length; k++) { const id = sub(pool[(rot + k) % pool.length]); if (origs.indexOf(id) < 0) { origs.push(id); mains.push(!!main); return; } }
       });
-      return finish({ type, title: T.title, focus: T.focus, warm, cool, blocks, circuit: false, week: wk + 1 });
+    }
+    const all = origs.map(sw);
+    const buildCircuit = (n, rounds) => {
+      const work = [30, 40, 45][lv] + [0, 5, 10, -5][ph] + Math.min(10, Math.max(-10, diff * 5)), rest = Math.max(10, [30, 20, 15][lv] + [0, 0, -5, 5][ph]);
+      const uniq = []; all.forEach((id, i) => { if (uniq.length < n && (id === 'rope' || !uniq.some(u => u.id === id))) uniq.push({ id, orig: origs[i] }); });
+      const blocks = uniq.map(u => ({ id: u.id, orig: u.orig, sets: rounds, sec: work, rest, load: loadFor(EX.get(u.id), p), circuit: 1 }));
+      return finish(Object.assign({}, meta, { warm, cool, blocks, circuit: true, rounds, work, rest }));
     };
-    if (opt && opt.quick) {   // kısa gün: günün en önemli hareketleri, tek ısınma, tek esneme
+    const buildSets = (n, sets, fin) => {
+      const rest = Math.max(30, [60, 50, 45][lv] + [0, 0, -10, 10][ph]);
+      const blocks = all.slice(0, n).map((id, i) => {
+        const ex = EX.get(id), m = mains[i];
+        let st = sets + (m && (ph === 1 || ph === 2) ? 1 : 0); if (ph === 3) st = Math.max(2, sets - 1);
+        return Object.assign({ id, orig: origs[i], main: m, sets: Math.min(5, st), rest: m ? rest + 15 : rest }, presc(ex, p, ph));
+      });
+      if (fin) blocks.push({ id: lv === 0 ? 'jack' : 'rope', sec: [30, 40, 45][lv], sets: 2, rest: 20, fin: true });
+      return finish(Object.assign({}, meta, { warm, cool, blocks, circuit: false }));
+    };
+    if (opt.quick) {   // kısa gün: günün ana hareketleri, tek ısınma, tek esneme
       warm = [{ id: 'jack', sec: 30 }]; cool = [{ id: 'fold', sec: 20 }];
       const q = T.circuit ? buildCircuit(4, 2) : buildSets(3, 2); q.title += ' (kısa)'; q.quick = true; return q;
     }
-    // istenen süreye en yakın hareket sayısı / set (ya da tur) birleşimini seç
+    // istenen süreye en yakın hareket sayısı / set (ya da tur) birleşimini seç; hafif haftada süre biraz kısalır
+    const goal = ph === 3 ? Math.round(min * 0.8) : min;
     let best = null, bestScore = 1e9;
-    if (T.circuit) { for (let n = 4; n <= all.length; n++) for (let r = 2; r <= 8; r++) { const w = buildCircuit(n, r), sc = Math.abs(w.min - min) + Math.abs(r - 4) * 0.5 + Math.abs(n - 6) * 0.2; if (sc < bestScore) { bestScore = sc; best = w; } } }
-    else { for (let n = 3; n <= all.length; n++) for (let st = 2; st <= (lv === 0 ? 4 : 5); st++) { const w = buildSets(n, st), sc = Math.abs(w.min - min) + Math.abs(st - 3) * 1.2 + (n < 4 ? 1.5 : 0); if (sc < bestScore) { bestScore = sc; best = w; } } }
+    if (T.circuit) { for (let n = 4; n <= 8; n++) for (let r = 2; r <= 8; r++) { const w = buildCircuit(n, r); if (w.blocks.length < n) continue; const sc = Math.abs(w.min - goal) + Math.abs(r - 4) * 0.5 + Math.abs(n - 6) * 0.2; if (sc < bestScore) { bestScore = sc; best = w; } } }
+    else { const fin = ph === 2 && min >= 25; for (let n = min <= 25 ? 2 : 3; n <= all.length; n++) for (let st = 2; st <= (lv === 0 ? 4 : 5); st++) { const w = buildSets(n, st, fin), sc = Math.abs(w.min - goal) + Math.abs(st - 3) * 1.2 + (n < 4 ? 1.5 : 0); if (sc < bestScore) { bestScore = sc; best = w; } } }
     return best;
     function finish(w) {
       let sec = w.warm.reduce((s, x) => s + x.sec + 8, 0) + w.cool.reduce((s, x) => s + x.sec + 8, 0), k = 0, act = 0;
-      w.blocks.forEach(b => { const ex = EX.get(b.id); const one = b.sec || (b.reps * (b.each ? 2 : 1) * 3.6); sec += b.sets * (one + b.rest); k += b.sets * one * ex.k; act += b.sets * one; });
+      w.blocks.forEach(b => { const ex = EX.get(b.id); const one = b.sec || (b.reps * (b.each ? 2 : 1) * (3.6 + (b.tempo || 0) * 1.4)); sec += b.sets * (one + b.rest); k += b.sets * one * ex.k; act += b.sets * one; });
       w.min = Math.round(sec / 60);
       const wkg = lastWeight(p);
-      w.kcal = Math.round((k * 0.098 + (sec - act) * 0.045) * wkg / 60 * 1.0 + 0);   // aktif ≈ 6.9 MET×k, dinlenme ≈ 2.7 MET
+      w.kcal = Math.round((k * 0.098 + (sec - act) * 0.045) * wkg / 60);   // aktif ≈ 6.9 MET×k, dinlenme ≈ 2.7 MET
       return w;
     }
+  }
+  /* Gelişim özeti: ilk kayıt → şimdiki reçete */
+  function progress(p) {
+    const out = [];
+    Object.keys(p.prog || {}).forEach(id => {
+      const st = p.prog[id], ex = EX.get(id); if (!ex || !st.first) return;
+      const now = presc(ex, p, 0);
+      out.push({ id, name: ex.name, n: st.n, first: st.first, now: { reps: now.reps, sec: now.sec, kg: now.load ? now.load.kg : 0, t: now.tempo || 0 } });
+    });
+    return out.sort((a, b) => b.n - a.n);
   }
   /* Antrenmanı oynatıcı için adım listesine çevir */
   function steps(w) {
     const S = [];
-    S.push({ kind: 'rest', sec: 10, next: w.warm[0].id });
-    w.warm.forEach((x, i) => S.push({ kind: 'work', phase: 'Isınma', id: x.id, sec: x.sec, note: x.note, label: 'Isınma ' + (i + 1) + '/' + w.warm.length }));
+    const secMin = list => Math.max(1, Math.round(list.reduce((t, x) => t + x.sec + 6, 0) / 60));
+    S.push({ kind: 'rest', sec: 12, next: w.warm[0].id, section: 'warm', items: w.warm.map(x => x.id), mins: secMin(w.warm) });
+    w.warm.forEach((x, i) => { if (i) S.push({ kind: 'rest', sec: 6, next: x.id, sect: 'warm' }); S.push({ kind: 'work', sect: 'warm', phase: 'Isınma', id: x.id, sec: x.sec, note: x.note, label: (i + 1) + '/' + w.warm.length }); });
+    const mainMin = Math.max(1, (w.min || 0) - secMin(w.warm) - secMin(w.cool));
     if (w.circuit) {
       for (let r = 0; r < w.rounds; r++) w.blocks.forEach((b, i) => {
-        S.push({ kind: 'rest', sec: r === 0 && i === 0 ? 10 : b.rest, next: b.id, orig: b.orig });
+        if (r === 0 && i === 0) S.push({ kind: 'rest', sec: 15, next: b.id, orig: b.orig, section: 'main', items: w.blocks.map(x => x.id), mins: mainMin, circuit: true, rounds: w.rounds });
+        else S.push({ kind: 'rest', sec: b.rest, next: b.id, orig: b.orig });
         S.push({ kind: 'work', phase: 'Ana bölüm', id: b.id, orig: b.orig, circuit: 1, sec: b.sec, load: b.load, label: 'Tur ' + (r + 1) + '/' + w.rounds + ', ' + (i + 1) + '/' + w.blocks.length });
       });
     } else {
       w.blocks.forEach((b, i) => { for (let s = 0; s < b.sets; s++) {
-        if (i || s) S.push({ kind: 'rest', sec: b.rest, next: b.id, orig: b.orig }); else S.push({ kind: 'rest', sec: 10, next: b.id, orig: b.orig });
-        S.push({ kind: 'work', phase: 'Ana bölüm', id: b.id, orig: b.orig, sec: b.sec, reps: b.reps, each: b.each, set: s + 1, sets: b.sets, load: b.load, label: 'Hareket ' + (i + 1) + '/' + w.blocks.length + ', Set ' + (s + 1) + '/' + b.sets });
+        if (i || s) S.push({ kind: 'rest', sec: b.rest, next: b.id, orig: b.orig }); else S.push({ kind: 'rest', sec: 15, next: b.id, orig: b.orig, section: 'main', items: w.blocks.map(x => x.id), mins: mainMin });
+        S.push({ kind: 'work', phase: b.fin ? 'Bitiriş' : 'Ana bölüm', id: b.id, orig: b.fin ? undefined : b.orig, sec: b.sec, reps: b.reps, each: b.each, set: s + 1, sets: b.sets, load: b.load, tempo: b.tempo || 0, note: b.tTxt, label: b.fin ? 'Set ' + (s + 1) + '/' + b.sets : 'Hareket ' + (i + 1) + '/' + w.blocks.filter(x => !x.fin).length + ', Set ' + (s + 1) + '/' + b.sets });
       } });
     }
-    w.cool.forEach((x, i) => { S.push({ kind: 'rest', sec: i ? 5 : 10, next: x.id }); S.push({ kind: 'work', phase: 'Soğuma', id: x.id, sec: x.sec, note: x.note, label: 'Esneme ' + (i + 1) + '/' + w.cool.length }); });
+    w.cool.forEach((x, i) => { S.push(i ? { kind: 'rest', sec: 6, next: x.id, sect: 'cool' } : { kind: 'rest', sec: 15, next: x.id, section: 'cool', items: w.cool.map(y => y.id), mins: secMin(w.cool) }); S.push({ kind: 'work', sect: 'cool', phase: 'Soğuma', id: x.id, sec: x.sec, note: x.note, label: (i + 1) + '/' + w.cool.length }); });
     return S;
   }
 
@@ -483,6 +619,6 @@ const LOGIC = (() => {
   }
 
   return { iso, today, parse, addDays, dow, monday, daysBetween, DAYS, DAYS_S, fmtDate, targets, bmi, bmiLabel, bodyFat, trend, advice, lastWeight, age,
-    TYPES, schedule, workout, steps, dayEaten, weekCheat, weekNo, loadFor, ACTS, actKcal, dayBudget, alternatives, weekSummary, reminders, FOOD, MEALS, EXCL, dayPlan, shopping, shopAmount, amount, mealTimes, nut, scaleMeal, pick, slotsFor };
+    TYPES, PHASES, schedule, workout, steps, advance, progress, cycle, ladder, dayEaten, weekCheat, weekNo, loadFor, ACTS, actKcal, dayBudget, alternatives, weekSummary, reminders, FOOD, MEALS, EXCL, dayPlan, shopping, shopAmount, amount, mealTimes, nut, scaleMeal, pick, slotsFor };
 })();
 if (typeof module !== 'undefined') module.exports = LOGIC;

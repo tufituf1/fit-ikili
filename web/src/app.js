@@ -147,6 +147,7 @@
   function describe(st) {
     if (!st) return '';
     let t = st.reps ? st.reps + ' tekrar' + (st.each ? ', her taraf' : '') : st.sec + ' saniye';
+    if (st.tempo) t += st.tempo === 1 ? ', üç saniyede yavaş in' : ', yavaş in, altta bir saniye bekle';
     if (st.load) t += ', ' + (st.load.n === 1 ? 'tek ' : 'çift ') + st.load.kg + ' kiloluk dambıl';
     return t;
   }
@@ -161,17 +162,29 @@
   const tempoOn = () => !S.house.tempoOff;
   function tempoInfo(st) { const perSide = st.each && !BOTH[st.id]; return { total: st.reps * (perSide ? 2 : 1), perSide }; }
 
+  const TSC = [1, 0.72, 0.6];
+  const use3d = () => window.RIG3 && RIG3.ok && !S.house.flat;
+  const DRAW = (c, ex, t, w, h, o) => use3d() ? RIG3.draw(c, ex, t, w, h, Object.assign({ yaw: ui.yaw || 0 }, o)) : RIG.draw(c, ex, t, w, h, o);
   /* ---------- animasyon döngüsü ---------- */
   const t0 = performance.now(); let animT = 0, lastNow = t0;
   function sizeCanvas(c) { const w = c.clientWidth || 300, d = Math.min(2.5, window.devicePixelRatio || 1); const W = Math.round(w * d), H = Math.round(W * 0.75); if (c.width !== W) { c.width = W; c.height = H; } }
-  function drawStills() { document.querySelectorAll('canvas[data-still]').forEach(c => { const ex = EX.get(c.dataset.still); if (!ex) return; sizeCanvas(c); RIG.draw(c.getContext('2d'), ex, 0, c.width, c.height, { still: +c.dataset.f || 0, noTrace: 1, sex: sexNow() }); }); }
+  let stillQ = [];
+  function drawStills() {
+    stillQ = [];
+    document.querySelectorAll('canvas[data-still]').forEach(c => { const ex = EX.get(c.dataset.still); if (!ex) return; sizeCanvas(c); const o = { still: +c.dataset.f || 0, noTrace: 1, sex: sexNow() };
+      if (use3d()) stillQ.push([c, ex, o]); else RIG.draw(c.getContext('2d'), ex, 0, c.width, c.height, o); });
+    if (stillQ.length) { const vis = c => { const r = c.getBoundingClientRect(); return r.bottom > -50 && r.top < innerHeight + 300; }; stillQ.sort((a, b) => vis(b[0]) - vis(a[0])); stillQ.forEach(([c, ex, o]) => { if (!vis(c)) RIG.draw(c.getContext('2d'), ex, 0, c.width, c.height, o); }); }
+  }
+  function pumpStills() { const t0 = performance.now(); while (stillQ.length && performance.now() - t0 < 14) { const [c, ex, o] = stillQ.shift(); if (c.isConnected) RIG3.draw(c.getContext('2d'), ex, 0, c.width, c.height, o); } }
   function loop(now) {
     const dt = Math.min(0.1, (now - lastNow) / 1000); lastNow = now;
     const paused = ui.player && ui.player.paused;
     if (!paused) animT += dt * ui.speed;
     document.querySelectorAll('canvas[data-ex]').forEach(c => {
-      const ex = EX.get(c.dataset.ex); if (!ex) return; sizeCanvas(c);
-      const st = RIG.draw(c.getContext('2d'), ex, animT - (+c.dataset.t0 || 0), c.width, c.height, { sex: sexNow() });
+      const ex = EX.get(c.dataset.ex); if (!ex) return; if (ui.player && !c.closest('#player')) return;
+      { const r = c.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || !r.width) return; }
+      sizeCanvas(c);
+      const st = DRAW(c.getContext('2d'), ex, (animT - (+c.dataset.t0 || 0)) * (+c.dataset.sc || 1), c.width, c.height, { sex: sexNow() });
       const cue = c.parentNode.querySelector('.cue'); if (cue && cue.dataset.i !== String(st.i)) {
         cue.dataset.i = st.i; const b = st.f.br;
         cue.innerHTML = '<span class="br ' + (b || '') + '">' + (b === 'in' ? 'Nefes al' : b === 'out' ? 'Nefes ver' : 'Tut') + '</span><span>' + esc(st.f.cue || '') + '</span>';
@@ -179,7 +192,7 @@
     });
     const pl = ui.player;
     if (pl && !pl.done && !pl.paused && pl.tempo) {
-      const st = pl.steps[pl.i], ex = EX.get(st.id), T = RIG.total(ex), el = animT - pl.t0 - pl.lead, inf = pl.tempo;
+      const st = pl.steps[pl.i], ex = EX.get(st.id), T = RIG.total(ex) / TSC[st.tempo || 0], el = animT - pl.t0 - pl.lead, inf = pl.tempo;
       const done = Math.max(0, Math.floor(el / T)), ph = el < 0 ? 0 : (el % T) / T;
       const bar = $('#pphase'); if (bar) bar.style.width = (ph * 100) + '%';
       if (done !== pl.rep) {
@@ -193,6 +206,7 @@
         }
       }
     }
+    if (stillQ.length) pumpStills();
     requestAnimationFrame(loop);
   }
 
@@ -255,12 +269,15 @@
       return '<button data-a="' + act + '" data-v="' + d + '" class="' + (d === td ? 'today ' : '') + (selDay === d && act === 'day' ? 'sel ' : '') + (dn ? 'done ' : '') + (t ? '' : 'off') + tc + '"><div class="d">' + L.DAYS_S[i] + '</div><div class="t">' + (dn ? '✓' : t ? SHORT[t] : '–') + '</div></button>';
     }).join('') + '</div>';
   }
+  const partMin = list => Math.max(1, Math.round(list.reduce((t, x) => t + x.sec + 6, 0) / 60));
+  const PART = { warm: ['Bölüm 1', 'isinma'], main: ['Bölüm 2', 'kuvvet'], cool: ['Bölüm 3', 'esneme'] };
+  const secHead = (k, t, list, sub) => '<div class="parthd ' + k + '"><span class="pn">' + PART[k][0] + '</span><div class="grow"><b>' + t + '</b><div class="tiny mute">' + sub + '</div></div>' + (list ? '<span class="pill">~' + partMin(list) + ' dk</span>' : '') + '</div>';
   function exRow(b, i, swap) {
     const ex = EX.get(b.id);
     if (swap === true && b.orig) { const amt2 = b.sets && !b.circuit ? (b.sets + ' × ' + (b.reps ? b.reps + (b.each ? ' (her taraf)' : '') + ' tekrar' : b.sec + ' sn')) : (b.sec + ' sn');
-      return '<div class="exl" style="padding:0"><button class="exl grow" style="border:0" data-a="ex" data-v="' + ex.id + '"><canvas data-still="' + ex.id + '" data-f="' + (ex.frames.length > 1 ? 1 : 0) + '"></canvas><div class="grow"><div class="nm">' + esc(ex.name) + (b.id !== b.orig ? ' <span class="pill p1">değiştirildi</span>' : '') + '</div><div class="small mute">' + amt2 + (b.load ? ', ' + b.load.txt : '') + '</div></div></button><button class="swapb" data-a="swapex" data-v="' + b.orig + '" aria-label="Hareketi değiştir">⇄</button></div>'; }
+      return '<div class="exl" style="padding:0"><button class="exl grow" style="border:0" data-a="ex" data-v="' + ex.id + '"><canvas data-still="' + ex.id + '" data-f="' + (ex.frames.length > 1 ? 1 : 0) + '"></canvas><div class="grow"><div class="nm">' + esc(ex.name) + (b.id !== b.orig ? ' <span class="pill p1">değiştirildi</span>' : b.chg ? ' <span class="pill ' + (b.chg === 'hafif hafta' ? '' : 'acc') + '">' + b.chg + '</span>' : '') + '</div><div class="small mute">' + amt2 + (b.load ? ', ' + b.load.txt : '') + (b.tTxt ? ', ' + b.tTxt.toLocaleLowerCase('tr') : '') + '</div></div></button><button class="swapb" data-a="swapex" data-v="' + b.orig + '" aria-label="Hareketi değiştir">⇄</button></div>'; }
     const amt = b.sets ? (b.sets + ' × ' + (b.reps ? b.reps + (b.each ? ' (her taraf)' : '') + ' tekrar' : b.sec + ' sn')) : (b.sec + ' sn');
-    return '<button class="exl" data-a="ex" data-v="' + ex.id + '"><canvas data-still="' + ex.id + '" data-f="' + (ex.frames.length > 1 ? 1 : 0) + '"></canvas><div class="grow"><div class="nm">' + esc(ex.name) + '</div><div class="small mute">' + amt + (b.load ? ', ' + b.load.txt : '') + (b.note ? ', ' + esc(b.note) : '') + '</div></div><span class="chev"><span class="cv"></span></span></button>';
+    return '<button class="exl" data-a="ex" data-v="' + ex.id + '"><canvas data-still="' + ex.id + '" data-f="' + (ex.frames.length > 1 ? 1 : 0) + '"></canvas><div class="grow"><div class="nm">' + esc(ex.name) + '</div><div class="small mute">' + amt + (b.load ? ', ' + b.load.txt : '') + (b.note ? ', ' + esc(b.note) : '') + (b.fin ? ', bitiriş' : '') + '</div></div><span class="chev"><span class="cv"></span></span></button>';
   }
   function mealRow(p, date, r, open) {
     const eaten = (p.eaten[date] || {})[r.slot], tm = L.mealTimes(p)[r.slot] || '';
@@ -302,8 +319,8 @@
     const adv = L.advice(p);
     if (adv) h += '<div class="note"><b>Plan ayarı önerisi</b><br>' + esc(adv.msg) + '<div class="row" style="margin-top:10px"><button class="btn sm" data-a="adj" data-v="' + adv.delta + '">Uygula</button><button class="btn sm sec2" data-a="adj" data-v="0">Şimdilik kalsın</button></div></div>';
     if (type) {
-      const w = L.workout(p, type, p.week[L.dow(td)].min);
-      h += '<div class="card hero t-' + type + '"><div class="in"><div class="eyebrow row" style="gap:7px">' + IC[type] + 'Bugünkü antrenman' + (w.week ? ', ' + w.week + '. hafta' : '') + '</div><div class="h2">' + w.title + '</div><div class="meta">' + w.min + ' dk, ~' + w.kcal + ' kcal, ' + w.focus + '</div>' +
+      const w = L.workout(p, type, p.week[L.dow(td)].min, { d: td });
+      h += '<div class="card hero t-' + type + '"><div class="in"><div class="eyebrow row" style="gap:7px">' + IC[type] + 'Bugünkü antrenman, ' + w.phaseName.toLocaleLowerCase('tr') + ' haftası</div><div class="h2">' + w.title + '</div><div class="meta">' + w.min + ' dk, ~' + w.kcal + ' kcal, ' + w.focus + '</div>' +
         (dn ? '<span class="pill grn">✓ Tamamlandı</span> <button class="btn sm" style="margin-left:6px" data-a="wk" data-v="' + td + '">Tekrar</button>' : '<button class="btn" data-a="wk" data-v="' + td + '">Antrenmanı aç</button><button class="btn ghost sm" style="display:flex;margin-top:6px;padding:0" data-a="quick">Bugün 10 dakikam var</button>') + '</div><canvas data-ex="' + w.blocks[0].id + '"></canvas></div>';
     } else {
       h += '<div class="card hero rest"><div class="in"><div class="eyebrow row" style="gap:7px">' + IC.dinlen + 'Bugün dinlenme günü</div><div class="h2">Kaslar dinlenirken büyür</div><div class="meta">' + (p.walk ? 'Bugün yalnızca ' + p.walk + ' dakikalık günlük yürüyüşün var.' : '30 dk tempolu yürüyüş ya da 8.000 adım hedefle.') + ' İstersen serbest antrenman da açabilirsin.</div><button class="btn" data-a="free">Serbest antrenman</button></div></div>';
@@ -333,16 +350,22 @@
 
   function vAntrenman() {
     const p = P(), sch = L.schedule(p), mon = L.monday(L.today()), td = L.today();
-    let h = top('Antrenman', 'Haftalık program, ' + (L.weekNo(p) + 1) + '. hafta');
+    const cy = L.cycle(p), PH = L.PHASES;
+    let h = top('Antrenman', 'Blok ' + (cy.block + 1) + ', hafta ' + (cy.ph + 1) + '/4');
+    h += '<div class="card"><div class="eyebrow">' + (cy.wk + 1) + '. hafta</div><div class="h2">' + PH[cy.ph].n + ' haftası</div>' +
+      '<div class="blocks">' + PH.map((x, i) => '<div class="bk' + (i < cy.ph ? ' done' : i === cy.ph ? ' on' : '') + '"><i></i><span>' + x.n + '</span></div>').join('') + '</div>' +
+      '<p class="small mute" style="margin-top:10px">' + PH[cy.ph].d + '</p><p class="tiny mute" style="margin-top:6px">Ana hareketler 4 haftada bir değişir; yardımcı hareketler, ısınma ve esneme her hafta döner. Ağırlık ve tekrarlar, antrenman sonunda verdiğin cevaba göre her hareket için ayrı ilerler.</p></div>';
     h += '<div class="card flush">';
     sch.forEach((t, i) => {
       const d = L.addDays(mon, i), dn = doneOn(p, d);
       if (!t) { h += '<div class="exl"><div style="width:44px;text-align:center" class="small mute"><b>' + L.DAYS_S[i] + '</b></div><div class="grow mute small">Dinlenme, yürüyüş</div></div>'; return; }
-      const w = L.workout(p, t, p.week[i].min);
+      const w = L.workout(p, t, p.week[i].min, { d });
       h += '<button class="exl" data-a="wk" data-v="' + d + '"><div class="daybadge t-' + t + '"><b>' + L.DAYS_S[i] + '</b>' + (d === td ? '<div class="tiny">bugün</div>' : '') + '</div><div class="grow"><div class="nm row" style="gap:7px">' + IC[t] + w.title + '</div><div class="small mute">' + w.min + ' dk, ~' + w.kcal + ' kcal, ' + w.focus + '</div></div>' + (dn ? '<span class="pill grn">✓</span>' : '<span class="chev"><span class="cv"></span></span>') + '</button>';
     });
     h += '</div>';
-    h += '<div class="card"><div class="eyebrow">Evdeki ekipman</div><div style="display:flex;flex-wrap:wrap;gap:6px"><span class="pill">2 × 10 kg dambıl</span><span class="pill">2 × 5 kg dambıl</span><span class="pill">2 × 2 kg dambıl</span><span class="pill">Direnç bandı</span><span class="pill">Atlama ipi</span></div><p class="small mute" style="margin-top:8px">Önerilen ağırlıkla son 2 tekrar zorlamıyorsa bir üst dambıla geç. Form bozuluyorsa bir alta in.</p></div>';
+    { const pr = L.progress(p).slice(0, 6), fp = o => (o.kg ? o.kg + ' kg × ' : '') + (o.reps ? o.reps + ' tekrar' : o.sec + ' sn') + (o.t === 1 ? ', yavaş iniş' : o.t === 2 ? ', yavaş + bekleme' : '');
+      h += '<div class="sec">Gelişim</div><div class="card flush">' + (pr.length ? pr.map(x => { const e = EX.get(x.id); return '<button class="exl" data-a="ex" data-v="' + x.id + '"><canvas data-still="' + x.id + '" data-f="' + (e.frames.length > 1 ? 1 : 0) + '"></canvas><div class="grow"><div class="nm">' + esc(x.name) + '</div><div class="small mute">' + fp(x.first) + ' <span class="arr">→</span> <b class="ink">' + fp(x.now) + '</b></div></div><span class="pill">' + x.n + ' kez</span></button>'; }).join('') : '<p class="small mute" style="padding:14px 16px">İlk antrenmanını bitirince her hareketin başlangıç ve şimdiki ağırlığı/tekrarı burada görünür.</p>') + '</div>'; }
+    h += '<div class="card"><div class="eyebrow">Evdeki ekipman</div><div style="display:flex;flex-wrap:wrap;gap:6px"><span class="pill">2 × 10 kg dambıl</span><span class="pill">2 × 5 kg dambıl</span><span class="pill">2 × 2 kg dambıl</span><span class="pill">Direnç bandı</span><span class="pill">Atlama ipi</span></div><p class="small mute" style="margin-top:8px">Ağırlığı ve tekrarı uygulama ayarlıyor: antrenman sonunda \u201cKolaydı / Tam kıvamında / Çok zordu\u201d cevabına göre her hareket ayrı ilerler. Bulgar split squat, kalça itişi, tek kol row ve dips için sağlam bir koltuk ya da sandalye yeter.</p></div>';
     h += '<div class="sec">Hareket kütüphanesi</div><div class="seg wrap" style="margin-bottom:10px">' + Object.keys(EX.CATS).map(c => '<button class="' + (ui.lib === c ? 'on' : '') + '" data-a="lib" data-v="' + c + '">' + EX.CATS[c] + '</button>').join('') + '</div>';
     h += '<div class="card flush">' + EX.list.filter(e => e.cat === ui.lib).map(ex => '<button class="exl" data-a="ex" data-v="' + ex.id + '"><canvas data-still="' + ex.id + '" data-f="' + (ex.frames.length > 1 ? 1 : 0) + '"></canvas><div class="grow"><div class="nm">' + esc(ex.name) + '</div><div class="small mute">' + esc(ex.musTxt) + '</div></div><span class="chev"><span class="cv"></span></span></button>').join('') + '</div>';
     return h;
@@ -437,6 +460,7 @@
           sw2('noTips', 'Form ipuçları', 'Dinlenirken sıradaki hareket için bir ipucu ya da sık yapılan hatayı hatırlatır', !v.noTips) +
           sw2('tempoOff2', 'Tempo modu', 'Figür tekrarın hızını belirler, sen ona uyarsın; set kendiliğinden biter', tempoOn()) +
           (EL.on() || EL.conf().key ? '' : (stt === 2 ? '<div class="note" style="margin:10px 0 0">Telefonunda Türkçe konuşma sesi yüklü değil. Ayarlar > Erişilebilirlik > Metin okuma bölümünden Türkçe sesi indir.</div>' : stt === 3 ? '<p class="tiny mute" style="margin-top:8px">Bu cihazda konuşma motoru bulunamadı; uyarı sesleri çalışmaya devam eder.</p>' : '') ) + '</div>'; }
+      if (window.RIG3 && RIG3.ok) h += '<div class="sec">Animasyonlar</div><div class="card" style="padding-top:6px"><div class="row between" style="padding:10px 0"><div class="grow"><b>3 boyutlu figür</b><div class="small mute">Işıklı, gölgeli manken; parmağınla kaydırıp çevirebilirsin. Telefon yavaşlarsa kapat, düz çizime döner.</div></div><button class="tog ' + (S.house.flat ? '' : 'on') + '" data-a="flat" aria-label="3 boyutlu figür"><i></i></button></div></div>';
       { const c = EL.conf(), has = !!c.key, e = EL.err();
         h += '<div class="sec">Profesyonel ses</div><div class="card"><div class="row">' + tile('ses', 'y') + '<div class="grow"><b>ElevenLabs sesi</b><div class="small mute">' + (has ? (c.dead ? 'Anahtar reddedildi' : 'Bağlı, anahtarın sonu ' + esc(c.key.slice(-4))) : 'Bağlı değil, telefonun kendi sesi kullanılıyor') + '</div></div></div>';
         if (has) {
@@ -527,10 +551,11 @@
     } else if (s.type === 'wk') {
       const w = s.w; title = w.title;
       body = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"><span class="pill acc">' + w.min + ' dk</span><span class="pill">~' + w.kcal + ' kcal</span><span class="pill">' + prettyDay(s.d) + '</span>' + (w.circuit ? '<span class="pill">' + w.rounds + ' tur, ' + w.work + ' sn çalış / ' + w.rest + ' sn dinlen</span>' : '') + '</div>' +
+        (w.quick ? '' : '<div class="note" style="margin:0 0 12px"><b>' + w.phaseName + ' haftası.</b> ' + w.phaseTxt + '</div>') +
         '<button class="btn wide" data-a="start">Antrenmana başla</button>' +
-        '<div class="sec">Isınma</div><div class="card flush">' + w.warm.map(exRow).join('') + '</div>' +
-        '<div class="sec">Ana bölüm' + (w.circuit ? ', devre' : '') + '</div><div class="card flush">' + w.blocks.map(b => exRow(b, 0, true)).join('') + '</div>' +
-        '<div class="sec">Soğuma</div><div class="card flush">' + w.cool.map(exRow).join('') + '</div>';
+        secHead('warm', 'Isınma', w.warm, 'Nabzı yükselt, eklemleri hazırla') + '<div class="card flush part warm">' + w.warm.map(exRow).join('') + '</div>' +
+        secHead('main', 'Ana bölüm' + (w.circuit ? ', devre' : ''), null, w.circuit ? w.rounds + ' tur, ' + w.work + ' sn çalış / ' + w.rest + ' sn dinlen' : 'Setler arası dinlenme oynatıcıda sayılır') + '<div class="card flush part main">' + w.blocks.map(b => exRow(b, 0, true)).join('') + '</div>' +
+        secHead('cool', 'Soğuma', w.cool, 'Nabzı indir, çalışan kasları esnet') + '<div class="card flush part cool">' + w.cool.map(exRow).join('') + '</div>';
     } else if (s.type === 'free') {
       title = 'Serbest antrenman';
       body = '<div class="f"><label>Süre</label><div class="seg">' + [20, 30, 45].map(m => '<button class="' + (s.min === m ? 'on' : '') + '" data-a="freemin" data-v="' + m + '">' + m + ' dk</button>').join('') + '</div></div><div class="card flush">' +
@@ -635,6 +660,10 @@
       return (last ? 'Son set. ' : '') + spk(ex) + '. ' + (st.sec ? st.sec + ' saniye. Başla.' : (tempo ? 'Figürle aynı tempoda. Başla.' : describe(st) + '. Başla.'));
     }
     const ex = EX.get(st.next), nx = pl.steps[i + 1];
+    if (st.section === 'warm') return 'Hazırlan. Önce ısınma, yaklaşık ' + st.mins + ' dakika. İlk hareket: ' + spk(ex) + ', ' + describe(nx) + '.';
+    if (st.section === 'main') return 'Isınma bitti. Ana bölüm' + (pl.w.phaseName && !pl.w.quick ? ', ' + pl.w.phaseName.toLocaleLowerCase('tr') + ' haftası' : '') + '. ' + st.items.length + ' hareket. İlk hareket: ' + spk(ex) + ', ' + describe(nx) + '.';
+    if (st.section === 'cool') return 'Ana bölüm bitti, harika iş. Şimdi soğuma: nabzını indirip esneyeceğiz. İlk hareket: ' + spk(ex) + '.';
+    if (st.sect) return 'Sıradaki: ' + spk(ex) + '.';
     return (i === 0 ? 'Hazırlan. İlk hareket: ' : st.sec + ' saniye dinlen. Sıradaki: ') + spk(ex) + ', ' + describe(nx) + '.' + (nx && nx.reps ? tipFor(ex, i) : '');
   }
   const cnt = n => { const w = NUM[n] || String(n); return w[0].toLocaleUpperCase('tr') + w.slice(1) + '.'; };
@@ -687,25 +716,34 @@
       el.innerHTML = '<div class="player"><div class="pb" style="display:flex;flex-direction:column;justify-content:center;text-align:center;padding:24px"><svg class="okmark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M19 33l9 9 17-19"/></svg><div class="donetape"><i></i></div><div class="eyebrow">Antrenman bitti</div><h1 style="font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-bottom:6px">Eline sağlık, ' + esc(P().name) + '</h1><p class="mute" style="margin-bottom:22px">' + esc(pl.w.title) + '</p><div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><b>' + min + ' dk</b><span>süre</span></div><div class="stat"><b>~' + Math.round(pl.w.kcal * Math.min(1.3, Math.max(0.4, min / pl.w.min))) + '</b><span>kcal</span></div></div><div class="sec" style="text-align:center">Nasıl geçti?</div><div class="seg"><button data-a="feel" data-v="1">Kolaydı<small>biraz artır</small></button><button data-a="feel" data-v="0">Tam kıvamında<small>böyle devam</small></button><button data-a="feel" data-v="-1">Çok zordu<small>biraz azalt</small></button></div></div></div>';
       return;
     }
-    const st = pl.steps[pl.i], rest = st.kind === 'rest', ex = EX.get(rest ? st.next : st.id), pct = pl.i / pl.steps.length * 100;
-    let h = '<div class="player ' + (rest ? 'rest-bg' : '') + '"><div class="pt"><button class="x" data-a="pquit" aria-label="Çık">×</button><button class="x" data-a="voicetog" aria-label="Sesli koç">' + (voice().off ? IC.sessiz : IC.ses) + '</button><div class="prog"><i style="width:' + pct + '%"></i></div><span class="tiny mute num">' + (pl.i + 1) + '/' + pl.steps.length + '</span></div><div class="pb">';
-    if (rest) {
-      h += '<div class="pl-info"><div><div class="eyebrow" style="color:#AEB6C8">' + (pl.i === 0 ? 'Hazırlan' : 'Dinlen') + '</div><div class="big" id="pleft">' + Math.ceil(pl.left) + '</div></div><button class="btn sm sec2" data-a="padd">+15 sn</button></div>' +
+    const st = pl.steps[pl.i], rest = st.kind === 'rest', ex = EX.get(rest ? st.next : st.id);
+    // bölüm sınırları: ısınma | ana bölüm | soğuma
+    const sIdx = k => pl.steps.findIndex(x => x.section === k), b1 = sIdx('main'), b2 = sIdx('cool'), N = pl.steps.length;
+    const part = pl.i >= b2 ? 'cool' : pl.i >= b1 ? 'main' : 'warm';
+    const seg = (a, b) => '<div class="pseg" style="flex:' + (b - a) + '"><i style="width:' + Math.max(0, Math.min(100, (pl.i - a) / (b - a) * 100)) + '%"></i></div>';
+    let h = '<div class="player in-' + part + (rest ? ' rest-bg' : '') + (st.section ? ' intro' : '') + '"><div class="pt"><button class="x" data-a="pquit" aria-label="Çık">×</button><button class="x" data-a="voicetog" aria-label="Sesli koç">' + (voice().off ? IC.sessiz : IC.ses) + '</button><div class="psegs">' + seg(0, b1) + seg(b1, b2) + seg(b2, N) + '</div><span class="tiny mute num">' + (pl.i + 1) + '/' + N + '</span></div><div class="pb">';
+    if (st.section) {
+      const T3 = { warm: ['Bölüm 1/3', 'Isınma', 'Nabzı yavaşça yükselt, eklemleri hazırla. Acele yok; hareketler geniş ve rahat.'], main: ['Bölüm 2/3', 'Ana bölüm', (pl.w.quick ? 'Kısa antrenman: ' : pl.w.phaseName + ' haftası. ') + (pl.w.circuit ? pl.w.rounds + ' tur devre.' : 'Setler arası dinlenme otomatik sayılır.')], cool: ['Bölüm 3/3', 'Soğuma', 'Nabzını indir, bugün çalışan kasları esnet. Her pozda derin nefes al.'] }[st.section];
+      h += '<div class="pintro"><div class="eyebrow">' + T3[0] + '</div><h1>' + T3[1] + '</h1><p class="mute">' + T3[2] + '</p><div class="pl-info" style="margin:14px 0"><div><div class="big" id="pleft">' + Math.ceil(pl.left) + '</div><div class="small mute">saniye sonra başlıyor, ~' + st.mins + ' dk</div></div></div>' +
+        '<div class="plist">' + st.items.map((id, k) => { const e = EX.get(id); return '<div class="pli' + (k === 0 ? ' first' : '') + '"><canvas data-still="' + id + '" data-f="' + (e.frames.length > 1 ? 1 : 0) + '"></canvas><span>' + esc(e.name) + '</span></div>'; }).join('') + '</div></div>';
+    } else if (rest) {
+      h += '<div class="pl-info"><div><div class="eyebrow" style="color:#AEB6C8">' + (st.sect ? 'Sıradaki harekete geç' : 'Dinlen') + '</div><div class="big" id="pleft">' + Math.ceil(pl.left) + '</div></div><button class="btn sm sec2" data-a="padd">+15 sn</button></div>' +
         '<div class="eyebrow" style="color:#AEB6C8;margin-top:14px">Sıradaki</div><div class="h2" style="margin-bottom:10px">' + esc(ex.name) + '</div><div class="stage"><canvas data-ex="' + ex.id + '"></canvas><div class="cue"></div></div>' +
         '<p class="small mute" style="margin-top:10px">' + esc(ex.how[0]) + '</p>';
     } else {
       h += '<div class="eyebrow">' + esc(st.phase) + ', ' + esc(st.label) + '</div><div class="row between"><div class="h2" style="font-size:23px">' + esc(ex.name) + '</div><span class="row" style="gap:0">' + (st.orig ? '<button class="btn ghost sm" data-a="swapex">Değiştir</button>' : '') + '<button class="btn ghost sm" data-a="pinfo">' + (pl.info ? 'Gizle' : 'Nasıl?') + '</button></span></div>' +
-        '<div class="stage" style="margin-top:8px"><canvas data-ex="' + ex.id + '" data-t0="' + (pl.t0 + (pl.tempo ? pl.lead : 0)) + '"></canvas><div class="cue"></div>' + (pl.tempo ? '<div class="ruler sm" style="margin:0;border-radius:0"><i id="pphase" style="width:0;transition:none"></i></div>' : '') + '</div>' +
+        '<div class="stage" style="margin-top:8px"><canvas data-ex="' + ex.id + '" data-sc="' + TSC[st.tempo || 0] + '" data-t0="' + (pl.t0 + (pl.tempo ? pl.lead : 0)) + '"></canvas><div class="cue"></div>' + (pl.tempo ? '<div class="ruler sm" style="margin:0;border-radius:0"><i id="pphase" style="width:0;transition:none"></i></div>' : '') + '</div>' +
         '<div class="pl-info"><div>' + (st.sec ? '<div class="big" id="pleft">' + Math.ceil(pl.left) + '</div><div class="small mute">saniye</div>' : pl.tempo ? '<div class="big"><span id="prep">0</span><span class="of"> / ' + st.reps + '</span></div><div class="small mute">tekrar' + (pl.tempo.perSide ? ', <span id="pside">1. taraf</span>' : '') + '</div>' : '<div class="big">' + st.reps + '</div><div class="small mute">tekrar' + (st.each ? ', her taraf' : '') + '</div>') + '</div><div style="text-align:right">' + (st.load ? '<span class="pill acc">' + st.load.txt + '</span>' : '') + (st.note ? '<div class="small mute" style="margin-top:4px">' + esc(st.note) + '</div>' : '') + (!st.sec ? '<div><button class="btn ghost sm" data-a="tempotog">Tempo ' + (tempoOn() ? 'açık' : 'kapalı') + '</button></div>' : '') + '</div></div>' +
         (pl.info ? '<ol class="steps" style="margin-top:8px">' + ex.how.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol><ul class="errs">' + ex.err.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<p class="small mute">' + esc(ex.tip || '') + '</p>');
     }
     h += '</div><div class="pf"><button class="round" data-a="pprev" aria-label="Önceki"><span class="cv l"></span></button>' +
-      (st.sec ? '<button class="btn sec2 grow" data-a="ppause">' + (pl.paused ? 'Devam et' : 'Duraklat') + '</button><button class="btn grow" data-a="pnext">' + (rest ? 'Hazırım' : 'Geç') + '</button>' : (pl.tempo ? '<button class="btn sec2 grow" data-a="ppause">' + (pl.paused ? 'Devam et' : 'Duraklat') + '</button>' : '') + '<button class="btn grow" data-a="pnext">Set tamam</button>') + '</div></div>';
-    el.innerHTML = h;
+      (st.section ? '<button class="btn grow" data-a="pnext">' + (st.section === 'cool' ? 'Esnemeye başla' : 'Başla') + '</button>' : st.sec ? '<button class="btn sec2 grow" data-a="ppause">' + (pl.paused ? 'Devam et' : 'Duraklat') + '</button><button class="btn grow" data-a="pnext">' + (rest ? 'Hazırım' : 'Geç') + '</button>' : (pl.tempo ? '<button class="btn sec2 grow" data-a="ppause">' + (pl.paused ? 'Devam et' : 'Duraklat') + '</button>' : '') + '<button class="btn grow" data-a="pnext">Set tamam</button>') + '</div></div>';
+    el.innerHTML = h; if (st.section) setTimeout(drawStills, 0);
   }
   function finishWorkout(feel) {
     const pl = ui.player, p = P(), min = Math.max(1, Math.round((Date.now() - pl.began) / 60000));
     p.workouts.push({ d: pl.d <= L.today() ? pl.d : L.today(), type: pl.w.type, title: pl.w.title, min, kcal: Math.round(pl.w.kcal * Math.min(1.3, Math.max(0.4, min / pl.w.min))), feel });
+    L.advance(p, pl.w, feel, pl.d <= L.today() ? pl.d : L.today());
     p.diff = Math.max(-2, Math.min(3, (p.diff || 0) + feel));
     ui.player = null; save(); renderPlayer(); render();
   }
@@ -749,10 +787,10 @@
   const A = {
     tab: v => { const ch = ui.tab !== v; ui.tab = v; ui.day = L.today(); render(); window.scrollTo(0, 0); if (ch) { [$('#app'), $('#nav')].forEach(el => { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }); } },
     who: v => { S.active = +v; save(); ui.form = null; ui.cmpA = ui.cmpB = null; syncRem(); render(); window.scrollTo(0, 0); },
-    wk: v => { const p = P(), t = L.schedule(p)[L.dow(v)]; if (!t) { openSheet({ type: 'free', min: 30, d: L.today() }); return; } openSheet({ type: 'wk', d: v, wtype: t, min: p.week[L.dow(v)].min, w: L.workout(p, t, p.week[L.dow(v)].min) }); },
+    wk: v => { const p = P(), t = L.schedule(p)[L.dow(v)]; if (!t) { openSheet({ type: 'free', min: 30, d: L.today() }); return; } openSheet({ type: 'wk', d: v, wtype: t, min: p.week[L.dow(v)].min, w: L.workout(p, t, p.week[L.dow(v)].min, { d: v }) }); },
     free: () => openSheet({ type: 'free', min: 30, d: L.today() }),
     freemin: v => { ui.sheet.min = +v; renderSheet(); },
-    freego: v => openSheet({ type: 'wk', d: L.today(), wtype: v, min: ui.sheet.min, w: L.workout(P(), v, ui.sheet.min) }),
+    freego: v => openSheet({ type: 'wk', d: L.today(), wtype: v, min: ui.sheet.min, w: L.workout(P(), v, ui.sheet.min, { d: L.today() }) }),
     start: () => startPlayer(ui.sheet.w, ui.sheet.d),
     ex: v => { if (ui.sheet && ui.sheet.type === 'wk') ui.back = ui.sheet; openSheet({ type: 'ex', id: v }); },
     lib: v => { ui.lib = v; keepScroll(render); },
@@ -765,7 +803,7 @@
         pl.steps.forEach(st => { if (st.orig !== orig) return; if (st.kind === 'rest') { st.next = v; return; } st.id = v; st.load = L.loadFor(ex, p);
           if (!st.circuit) { if (ex.type === 'time') { if (!st.sec) { st.sec = 30; delete st.reps; } } else { if (!st.reps) { st.reps = 12; delete st.sec; } st.each = !!ex.each; } } });
         ui.sheet = null; renderSheet(); setStep(pl.i); }
-      else { const b = ui.back; ui.back = null; openSheet({ type: 'wk', d: b.d, wtype: b.wtype, min: b.min, w: L.workout(p, b.wtype, b.min) }); } },
+      else { const b = ui.back; ui.back = null; openSheet({ type: 'wk', d: b.d, wtype: b.wtype, min: b.min, w: L.workout(p, b.wtype, b.min, { d: b.d }) }); } },
     stepman: () => { openSheet({ type: 'steps' }); setTimeout(() => { const i = $('#stn'); i && i.focus(); }, 250); },
     stepgoal: v => { const p = P(); p.stepGoal = +v; save(); const cur = $('#stn').value; renderSheet(); $('#stn').value = cur; },
     stepsave: () => { const p = P(), x = numIn($('#stn').value); if (x != null && x >= 0 && x <= 100000) { p.stepLog = p.stepLog || {}; p.stepLog[L.today()] = Math.round(x); } save(); closeSheet(); keepScroll(render); },
@@ -838,10 +876,11 @@
     eltest: () => { const m = $('#elmsg'); EL.reset(); save(); m.style.color = 'var(--mute)'; m.textContent = 'Hazırlanıyor...'; EL.get(TESTLINE()).then(u => { if (u) { EL.speak(TESTLINE(), true); m.textContent = 'Çalıyor.'; } else { m.style.color = 'var(--red)'; m.textContent = EL.err() || 'Ses alınamadı.'; } }); },
     elvoice: v => { EL.conf().voice = v; save(); keepScroll(render); A.eltest(); },
     eldel: () => openSheet({ type: 'confirm', title: 'Anahtarı kaldır', body: 'ElevenLabs bağlantısı kesilir, koç telefonun kendi sesine döner. Kaydedilmiş cümleler telefonda kalır.', yes: 'Kaldır', fn: () => { EL.stop(); S.house.el = { voice: EL.vid() }; save(); render(); } }),
+    flat: () => { S.house.flat = !S.house.flat; save(); keepScroll(render); },
     voicetog: () => { const v = voice(); v.off = !v.off; save(); if (v.off) hush(); else say('Sesli koç açık', true); renderPlayer(); },
     tempotog: () => { S.house.tempoOff = !S.house.tempoOff; save(); warmVoice(); setStep(ui.player.i); },
     vset: v => { if (v === 'tempoOff2') { S.house.tempoOff = !S.house.tempoOff; save(); keepScroll(render); return; } const o = voice(); o[v] = !o[v]; save(); if (v === 'off' && !o.off) say('Sesli koç açık. Antrenmanda hareketleri, süreleri ve tekrarları söyleyeceğim.', true); keepScroll(render); },
-    quick: () => { const p = P(), td = L.today(), t = L.schedule(p)[L.dow(td)] || 'fullA'; startPlayer(L.workout(p, t, 10, { quick: true }), td); },
+    quick: () => { const p = P(), td = L.today(), t = L.schedule(p)[L.dow(td)] || 'fullA'; startPlayer(L.workout(p, t, 10, { quick: true, d: td }), td); },
     feel: v => finishWorkout(+v)
   };
   document.addEventListener('change', e => {
@@ -865,6 +904,11 @@
     return false;
   };
   setInterval(tick, 200);
+  { let dx0 = null;
+    document.addEventListener('pointerdown', e => { if (e.target.matches && e.target.matches('canvas[data-ex]') && use3d()) { dx0 = e.clientX; } });
+    document.addEventListener('pointermove', e => { if (dx0 == null) return; ui.yaw = Math.max(-1.4, Math.min(1.4, (ui.yaw || 0) + (e.clientX - dx0) * 0.01)); dx0 = e.clientX; });
+    const up = () => { dx0 = null; }; document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+    document.addEventListener('dblclick', e => { if (e.target.matches && e.target.matches('canvas[data-ex]')) ui.yaw = 0; }); }
   render(); requestAnimationFrame(loop);
   try { if (NATIVE && Android.stepsRead && S.profiles.some(q => q && q.stepsOn)) Android.stepsRead(); } catch (e) { }
   PH.open(() => { if (ui.tab === 'takip' && !ui.form && !ui.sheet) keepScroll(render); });
